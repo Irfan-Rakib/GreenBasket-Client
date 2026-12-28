@@ -17,15 +17,20 @@ export const AuthProvider = ({ children }) => {
     }
     const token = getToken();
     if (!token) {
+      setUser(null);
       setLoading(false);
       return;
     }
     try {
       const data = await apiFetch("/api/auth/me");
       setUser(data.data);
+      return data.data;
     } catch (err) {
-      clearToken();
-      setUser(null);
+      if (err?.status === 401) {
+        clearToken();
+        setUser(null);
+      }
+      return null;
     } finally {
       setLoading(false);
     }
@@ -56,7 +61,11 @@ export const AuthProvider = ({ children }) => {
     setUser(userData);
   };
 
-  const value = { user, loading, login, logout, register };
+  const updateUser = (updates) => {
+    setUser((current) => current ? { ...current, ...updates } : current);
+  };
+
+  const value = { user, loading, login, logout, register, updateUser, refreshUser: loadUser };
 
   return (
     <AuthContext.Provider value={value}>

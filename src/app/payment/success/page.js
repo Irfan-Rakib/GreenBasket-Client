@@ -5,23 +5,41 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { CheckCircle, ArrowRight, CreditCard } from "lucide-react";
+import { useCart } from "@/context/CartContext";
 
 function PaymentSuccessContent() {
   const searchParams = useSearchParams();
+  const { refreshCart } = useCart();
   const sessionId = searchParams.get("session_id") || "";
   const [verified, setVerified] = useState(false);
-  const [verifying, setVerifying] = useState(true);
-  const [error, setError] = useState("");
+  const [verifying, setVerifying] = useState(Boolean(sessionId));
+  const [error, setError] = useState(sessionId ? "" : "Missing Stripe session ID.");
   const [order, setOrder] = useState(null);
 
   const verify = async () => {
+    if (!sessionId) {
+      setError("Missing Stripe session ID.");
+      setVerifying(false);
+      return;
+    }
+    setVerifying(true);
+    setError("");
     try {
       const result = await apiFetch("/api/payments/verify", {
         method: "POST",
         body: JSON.stringify({ sessionId }),
       });
-      setOrder(result.data.order || null);
-      setVerified(true);
+      const paid = result.data?.payment?.status === "paid" || result.data?.order?.paymentStatus === "paid";
+      setOrder(result.data?.order || null);
+      if (paid) {
+        setVerified(true);
+        sessionStorage.removeItem("greenbasket-pending-order");
+        await refreshCart();
+      } else {
+        setVerified(false);
+        const statusLabel = result.data?.status || result.data?.payment?.status || "unpaid";
+        setError(`Payment is not completed yet (status: ${statusLabel}). Please check again in a moment.`);
+      }
     } catch (err) {
       setError(err.data?.message || "Verification failed");
     } finally {
@@ -30,6 +48,7 @@ function PaymentSuccessContent() {
   };
 
   useEffect(() => {
+    if (!sessionId) return;
     let cancelled = false;
     (async () => {
       try {
@@ -38,8 +57,17 @@ function PaymentSuccessContent() {
           body: JSON.stringify({ sessionId }),
         });
         if (cancelled) return;
-        setOrder(result.data.order || null);
-        setVerified(true);
+        const paid = result.data?.payment?.status === "paid" || result.data?.order?.paymentStatus === "paid";
+        setOrder(result.data?.order || null);
+        if (paid) {
+          setVerified(true);
+          sessionStorage.removeItem("greenbasket-pending-order");
+          await refreshCart();
+        } else {
+          setVerified(false);
+          const statusLabel = result.data?.status || result.data?.payment?.status || "unpaid";
+          setError(`Payment is not completed yet (status: ${statusLabel}). Please check again in a moment.`);
+        }
       } catch (err) {
         if (cancelled) return;
         setError(err.data?.message || "Verification failed");
@@ -50,7 +78,7 @@ function PaymentSuccessContent() {
     return () => {
       cancelled = true;
     };
-  }, [sessionId]);
+  }, [sessionId, refreshCart]);
 
   if (verifying) return (
     <div className="min-h-screen flex flex-col items-center justify-center py-24 text-center">
@@ -66,7 +94,7 @@ function PaymentSuccessContent() {
           <CheckCircle className="w-8 h-8 text-green-600" />
         </div>
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Payment Successful!</h1>
-        <p className="text-gray-500 mb-2">Your order has been confirmed. Thank you for shopping with GreenBasket.</p>
+        <p className="text-gray-500 mb-2">Your groceries are being prepared by the store. Thanks for shopping local.</p>
         {order && (
           <p className="text-sm text-gray-500 mb-8">Order #{order._id?.toString().slice(-6)}</p>
         )}
@@ -74,11 +102,6 @@ function PaymentSuccessContent() {
           <Link href="/dashboard/user/orders" className="px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 flex items-center gap-2">
             <ArrowRight className="w-4 h-4" /> View Orders
           </Link>
-          {order?.paymentStatus === "unpaid" && order?.status === "pending" && (
-            <Link href={`/checkout?listingId=${order.listing?._id || order.listingId}`} className="px-6 py-3 rounded-lg border border-gray-300 text-gray-700 font-medium hover:bg-gray-100">
-              Retry Payment
-            </Link>
-          )}
         </div>
       </div>
     );
@@ -95,6 +118,11 @@ function PaymentSuccessContent() {
         <button onClick={verify} className="px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700">
           Try Again
         </button>
+        {order?._id && order?.status === "pending" && order?.paymentStatus !== "paid" && (
+          <Link href={`/payment/fail?orderId=${encodeURIComponent(order._id)}`} className="px-6 py-3 rounded-lg border border-red-200 text-red-700 font-medium hover:bg-red-50">
+            Cancel unpaid checkout
+          </Link>
+        )}
         <Link href="/dashboard/user/orders" className="px-6 py-3 rounded-lg border border-gray-300 text-gray-700 font-medium hover:bg-gray-100">
           View Orders
         </Link>

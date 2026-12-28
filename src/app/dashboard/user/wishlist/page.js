@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { Star, Plus, Trash2 } from "lucide-react";
+import Image from "next/image";
 
 export default function UserWishlist() {
   const [items, setItems] = useState([]);
@@ -34,7 +35,14 @@ export default function UserWishlist() {
               <div key={item._id} className="bg-white rounded-xl border border-gray-200 overflow-hidden group hover:shadow-xl transition-all">
                 <div className="h-48 bg-gray-100 relative overflow-hidden">
                   {(item.images && item.images.length > 0) ? (
-                    <img src={item.images[0]} alt={item.title} className="w-full h-full object-cover" />
+                    <Image
+                      src={item.images[0]}
+                      alt={item.title}
+                      fill
+                      unoptimized
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover"
+                    />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-gray-400">No Image</div>
                   )}

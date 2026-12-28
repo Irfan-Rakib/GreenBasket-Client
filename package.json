@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@better-auth/mongo-adapter": "^1.7.32",
+    "@google/genai": "^3.12.0",
     "@stripe/stripe-js": "^10.5.1",
     "framer-motion": "^12.0.0",
     "lucide-react": "^0.503.0",

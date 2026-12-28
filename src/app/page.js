@@ -1,155 +1,282 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  Apple,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Beef,
+  Carrot,
+  Coffee,
+  Croissant,
+  Egg,
+  Leaf,
+  Milk,
+  ShieldCheck,
+  ShoppingBasket,
+  Store,
+  Truck,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { useState, useEffect } from "react";
-import { ArrowRight, Star, Truck, Shield, Users, DollarSign, Layers } from "lucide-react";
-import { motion } from "framer-motion";
+import ProductCard from "@/components/ProductCard";
+
+const slides = [
+  {
+    title: "A little closer to the source.",
+    detail: "Fresh fruit and vegetables from the people who know them best.",
+    action: "Shop fresh produce",
+    href: "/shop",
+    image: "https://images.unsplash.com/photo-1518843875459-f738682238a6?auto=format&fit=crop&w=1500&q=85",
+    position: "center 48%",
+    tone: "gb-hero-slide--green",
+  },
+  {
+    title: "Good mornings start local.",
+    detail: "Bread, eggs, dairy and all the small things that make breakfast.",
+    action: "Fill your morning basket",
+    href: "/shop",
+    image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1500&q=85",
+    position: "center 58%",
+    tone: "gb-hero-slide--gold",
+  },
+  {
+    title: "Your neighborhood, in season.",
+    detail: "Meet the independent grocers stocking your table with care.",
+    action: "Meet local stores",
+    href: "/stores",
+    image: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1500&q=85",
+    position: "center 35%",
+    tone: "gb-hero-slide--lime",
+  },
+];
+
+const categoryIcons = {
+  "fresh produce": Carrot,
+  "dairy & eggs": Milk,
+  "meat & seafood": Beef,
+  bakery: Croissant,
+  pantry: Egg,
+  drinks: Coffee,
+  household: Leaf,
+};
 
 export default function Home() {
-  const [featured, setFeatured] = useState([]);
+  const [slideIndex, setSlideIndex] = useState(0);
   const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState([]);
+  const [offers, setOffers] = useState([]);
+  const [storeCount, setStoreCount] = useState(0);
+  const [loadError, setLoadError] = useState("");
+  const [reload, setReload] = useState(0);
+  const reduceMotion = useReducedMotion();
+  const slide = slides[slideIndex];
 
   useEffect(() => {
+    if (reduceMotion) return undefined;
+    const timer = window.setInterval(() => setSlideIndex((current) => (current + 1) % slides.length), 7000);
+    return () => window.clearInterval(timer);
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    let active = true;
     Promise.all([
-      apiFetch("/api/listings/?status=approved&isFeatured=true&limit=6"),
       apiFetch("/api/categories/"),
-    ])
-      .then(([listingsRes, catsRes]) => {
-        setFeatured(listingsRes.data.listings || []);
-        setCategories(catsRes.data || []);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+      apiFetch("/api/products?limit=4&sort=views"),
+      apiFetch("/api/products?discounted=true&limit=4"),
+      apiFetch("/api/stores/"),
+    ]).then(([categoryResponse, productResponse, offerResponse, storeResponse]) => {
+      if (!active) return;
+      setCategories(categoryResponse.data || []);
+      setProducts(productResponse.data?.listings || []);
+      setOffers(offerResponse.data?.listings || []);
+      setStoreCount(storeResponse.data?.length || 0);
+      setLoadError("");
+    }).catch((err) => {
+      if (active) setLoadError(err.data?.message || "Some shop details are unavailable right now.");
+    });
+    return () => {
+      active = false;
+    };
+  }, [reload]);
 
-  const steps = [
-    { num: 1, title: "Create an account", desc: "Sign up as a buyer or seller in seconds." },
-    { num: 2, title: "Browse or list a product", desc: "Find what you need or list your own items." },
-    { num: 3, title: "Complete a secure transaction", desc: "Pay safely with Stripe checkout." },
-    { num: 4, title: "Receive and review", desc: "Get your order and leave a review." },
-  ];
+  const moveSlide = (direction) => {
+    setSlideIndex((current) => (current + direction + slides.length) % slides.length);
+  };
 
-  const reasons = [
-    { icon: Shield, title: "Verified Sellers", desc: "Every seller is vetted and approved by our team." },
-    { icon: Star, title: "Moderated Listings", desc: "All listings are reviewed before going live." },
-    { icon: DollarSign, title: "Secure Payments", desc: "Stripe-powered checkout with buyer protection." },
-    { icon: Users, title: "Community Reviews", desc: "Real reviews from real buyers." },
-  ];
-
-  if (loading) return (
-    <div className="min-h-screen flex flex-col items-center justify-center py-20">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
-    </div>
-  );
+  const categoryHref = (category) => `/shop?categoryId=${encodeURIComponent(category._id)}`;
+  const freshCategory = categories.find((category) => category.name.toLowerCase() === "fresh produce");
+  const heroHref = slideIndex === 0 && freshCategory ? categoryHref(freshCategory) : slide.href;
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <section className="bg-green-900 text-white py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-        <div className="relative z-10 max-w-5xl mx-auto text-center">
-          <h1 className="text-4xl sm:text-6xl font-bold leading-tight mb-6">
-            Fresh groceries, delivered to your door
-          </h1>
-          <p className="text-green-200 text-lg sm:text-xl mb-8 max-w-2xl mx-auto leading-relaxed">
-            Buy and sell quality groceries and household items on GreenBasket. Verified sellers, secure payments, and fast delivery.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/browse" className="px-8 py-4 bg-white text-green-900 font-bold rounded-lg text-lg hover:bg-gray-200 transition-colors">
-              Explore Listings
-            </Link>
-            <Link href="/become-seller" className="px-8 py-4 border border-white text-white font-bold rounded-lg text-lg hover:bg-white/20 transition-colors">
-              Start Selling
-            </Link>
+    <div className="gb-home">
+      <section className="gb-hero" aria-label="GreenBasket seasonal highlights">
+        <div className="gb-container gb-hero__grid">
+          <div className="gb-hero__copy">
+            <p className="gb-eyebrow"><span /> The neighborhood grocery</p>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={slideIndex}
+                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.28 }}
+              >
+                <h1>{slide.title}</h1>
+                <p className="gb-hero__description">{slide.detail}</p>
+              </motion.div>
+            </AnimatePresence>
+            <form className="gb-home-search" role="search" action="/shop">
+              <label className="sr-only" htmlFor="home-search">Search groceries</label>
+              <ShoppingBasket size={20} aria-hidden="true" />
+              <input id="home-search" type="search" name="search" placeholder="What would you like today?" />
+              <button type="submit">Find it</button>
+            </form>
+            <div className="gb-hero__actions">
+              <Link href={heroHref} className="gb-button gb-button--primary">
+                {slide.action}<ArrowRight size={17} />
+              </Link>
+              <Link href="/stores" className="gb-button gb-button--plain">Browse local stores</Link>
+            </div>
+            <div className="gb-hero__trust">
+              <span><ShieldCheck size={16} /> Store-checked and local</span>
+              <span><Truck size={16} /> Delivered to your door</span>
+            </div>
+          </div>
+
+          <div className={`gb-hero-slide ${slide.tone}`}>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={slideIndex}
+                className="gb-hero-slide__image"
+                style={{ backgroundImage: `url("${slide.image}")`, backgroundPosition: slide.position }}
+                initial={reduceMotion ? false : { opacity: 0, scale: 1.025 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={reduceMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.4 }}
+                role="img"
+                aria-label={slide.detail}
+              />
+            </AnimatePresence>
+            <div className="gb-hero-slide__note">
+              <span>Good food, good neighbors</span>
+              <strong>{storeCount} {storeCount === 1 ? "local store" : "local stores"}</strong>
+            </div>
+            <div className="gb-hero-slide__controls">
+              <button type="button" aria-label="Previous highlight" onClick={() => moveSlide(-1)}><ArrowLeft size={18} /></button>
+              <div aria-label={`Slide ${slideIndex + 1} of ${slides.length}`}>
+                {slides.map((item, index) => (
+                  <button
+                    type="button"
+                    key={item.title}
+                    aria-label={`Show highlight ${index + 1}`}
+                    aria-current={index === slideIndex ? "true" : undefined}
+                    onClick={() => setSlideIndex(index)}
+                  />
+                ))}
+              </div>
+              <button type="button" aria-label="Next highlight" onClick={() => moveSlide(1)}><ArrowRight size={18} /></button>
+            </div>
           </div>
         </div>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full opacity-10 bg-[url('https://grainy-gradients.vercel.app/noise.svg')]"></div>
       </section>
 
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
-        <h2 className="text-3xl font-bold text-gray-900 mb-12 text-center">Featured Listings</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {featured.length > 0 ? (
-            featured.map((item) => (
-              <Link key={item._id} href={`/listing/${item._id}`} className="group block bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-xl transition-all">
-                <div className="h-48 bg-gray-100 relative overflow-hidden">
-                  {(item.images && item.images.length > 0) ? (
-                    <img src={item.images[0]} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-400">No Image</div>
-                  )}
-                  <span className="absolute top-2 right-2 bg-white/90 px-2 py-1 rounded text-xs font-bold text-green-600">${item.price}</span>
-                </div>
-                <div className="p-4">
-                  <h3 className="font-bold text-gray-900 mb-1">{item.title}</h3>
-                  <p className="text-gray-500 text-sm mb-2">{item.location}</p>
-                  <div className="flex items-center gap-2 text-xs text-gray-500 mb-2">
-                    <span>{item.category?.name || item.categoryId || "General"}</span>
-                    <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded">{item.condition}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-gray-900">${item.price}</span>
-                    <span className="text-gray-400 text-xs">{item.views} views</span>
-                  </div>
-                </div>
-              </Link>
-            ))
+      <section className="gb-promise" aria-label="How GreenBasket works">
+        <div className="gb-container gb-promise__items">
+          <span><Leaf size={18} /> Hand-picked by neighborhood grocers</span>
+          <span><Truck size={18} /> One simple, reliable delivery</span>
+          <span><ShieldCheck size={18} /> Pay online or at your door</span>
+        </div>
+      </section>
+
+      <section className="gb-section gb-aisles">
+        <div className="gb-container">
+          <div className="gb-section-heading">
+            <div>
+              <p className="gb-eyebrow">Shop by aisle</p>
+              <h2>What sounds good?</h2>
+              <p>Start with a favorite, then see what’s in season.</p>
+            </div>
+            <Link href="/shop" className="gb-text-link">See everything <ArrowUpRight size={17} /></Link>
+          </div>
+          {categories.length ? (
+            <div className="gb-aisle-grid">
+              {categories.slice(0, 7).map((category, index) => {
+                const Icon = categoryIcons[category.name.toLowerCase()] || Apple;
+                return (
+                  <Link key={category._id} href={categoryHref(category)} className={`gb-aisle gb-aisle--${index % 4}`}>
+                    <span><Icon size={24} /></span>
+                    <strong>{category.name}</strong>
+                    <ArrowUpRight size={16} />
+                  </Link>
+                );
+              })}
+            </div>
           ) : (
-            <p className="text-center text-gray-500">No featured listings available.</p>
+            <div className="gb-inline-state">{loadError || "Aisles are being stocked. Check back soon."}</div>
           )}
         </div>
       </section>
 
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-white">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex justify-between items-end mb-8">
+      <section className="gb-section gb-picks">
+        <div className="gb-container">
+          <div className="gb-section-heading">
             <div>
-              <h2 className="text-3xl font-bold text-gray-900">Popular Categories</h2>
-              <p className="text-gray-500">Browse by category</p>
+              <p className="gb-eyebrow">Good things, picked nearby</p>
+              <h2>Popular in the neighborhood</h2>
+              <p>Products people are adding to their baskets.</p>
+            </div>
+            <Link href="/shop" className="gb-text-link">Shop all groceries <ArrowUpRight size={17} /></Link>
+          </div>
+          {products.length ? (
+            <div className="gb-product-grid">
+              {products.slice(0, 4).map((product) => <ProductCard key={product._id} product={product} />)}
+            </div>
+          ) : (
+            <div className="gb-state gb-state--compact">
+              <span aria-hidden="true">🥕</span>
+              <div>
+                <h3>{loadError ? "Products aren’t available right now" : "The shelves are being stocked"}</h3>
+                <p>{loadError || "Local stores are adding their first fresh picks."}</p>
+              </div>
+              {loadError ? (
+                <button type="button" onClick={() => setReload((value) => value + 1)}>Try again</button>
+              ) : (
+                <Link href="/stores">Meet our stores</Link>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {offers.length > 0 && (
+        <section className="gb-section gb-offers">
+          <div className="gb-container">
+            <div className="gb-offers__heading">
+              <div>
+                <p className="gb-eyebrow">A little more for less</p>
+                <h2>Good week for a good deal.</h2>
+              </div>
+              <Link href="/shop?discounted=true" className="gb-button gb-button--light">See all offers <ArrowRight size={17} /></Link>
+            </div>
+            <div className="gb-product-grid">
+              {offers.slice(0, 4).map((product) => <ProductCard key={product._id} product={product} />)}
             </div>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {categories.map((cat) => (
-              <Link key={cat._id || cat.name} href={`/browse?categoryId=${cat._id}`} className="flex flex-col items-center gap-2 p-3 rounded-lg bg-gray-50 hover:bg-green-50 hover:text-green-600 transition-colors text-center">
-                <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-green-600 group-hover:bg-green-100 transition-colors">
-                  <Layers className="w-5 h-5" />
-                </div>
-                <span className="text-sm font-medium">{cat.name}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl font-bold text-gray-900 mb-8">How It Works</h2>
-          <div className="grid md:grid-cols-4 gap-8">
-            {steps.map((step) => (
-              <div key={step.num} className="flex flex-col items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-green-100 text-green-600 flex items-center justify-center font-bold text-lg">
-                  {step.num}
-                </div>
-                <h3 className="font-bold text-gray-900">{step.title}</h3>
-                <p className="text-gray-500 text-sm">{step.desc}</p>
-              </div>
-            ))}
+      <section className="gb-local">
+        <div className="gb-container gb-local__inner">
+          <div className="gb-local__mark"><Store size={29} /></div>
+          <div>
+            <p className="gb-eyebrow">For the local grocer</p>
+            <h2>Your shelves belong in the neighborhood.</h2>
+            <p>Bring your store online, reach nearby customers and keep your business close to home.</p>
           </div>
-        </div>
-      </section>
-
-      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-green-50">
-        <div className="max-w-5xl mx-auto">
-          <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">Why Choose GreenBasket?</h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {reasons.map((reason) => (
-              <div key={reason.title} className="p-6 rounded-xl bg-white border border-gray-200 flex flex-col items-center gap-3 text-center">
-                <reason.icon className="w-8 h-8 text-green-600" />
-                <h3 className="font-bold text-gray-900">{reason.title}</h3>
-                <p className="text-gray-500 text-sm">{reason.desc}</p>
-              </div>
-            ))}
-          </div>
+          <Link href="/become-seller" className="gb-button gb-button--lime">Apply to manage a store <ArrowRight size={17} /></Link>
         </div>
       </section>
     </div>

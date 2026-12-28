@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import Link from "next/link";
-import { ShoppingCart, Shield, DollarSign, Clock } from "lucide-react";
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState([]);
@@ -12,6 +11,7 @@ export default function AdminOrders() {
   const [statusFilter, setStatusFilter] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("");
   const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -22,19 +22,47 @@ export default function AdminOrders() {
     apiFetch(`/api/admin/orders${suffix}`).then((d) => {
       setOrders(d.data.orders || []);
       setLoading(false);
-    }).catch(() => setLoading(false));
+    }).catch((err) => {
+      setError(err.data?.message || "Orders could not be loaded.");
+      setLoading(false);
+    });
   }, [statusFilter, paymentFilter, search]);
 
   const statusBadge = (status) => {
     const styles = {
       pending: "bg-yellow-100 text-yellow-700",
       confirmed: "bg-blue-100 text-blue-700",
+      preparing: "bg-amber-100 text-amber-700",
+      out_for_delivery: "bg-indigo-100 text-indigo-700",
       shipped: "bg-indigo-100 text-indigo-700",
       delivered: "bg-green-100 text-green-700",
       cancelled: "bg-red-100 text-red-700",
       refunded: "bg-purple-100 text-purple-700",
     };
-    return <span className={`px-2 py-1 rounded text-xs font-medium ${styles[status] || "bg-gray-100 text-gray-700"}`}>{status}</span>;
+    return <span className={`px-2 py-1 rounded text-xs font-medium ${styles[status] || "bg-gray-100 text-gray-700"}`}>{status.replace(/_/g, " ")}</span>;
+  };
+
+  const advanceOrder = async (order, status) => {
+    try {
+      await apiFetch(`/api/orders/${order._id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+      setOrders((current) => current.map((item) =>
+        item._id === order._id ? { ...item, status } : item
+      ));
+      setError("");
+    } catch (err) {
+      setError(err.data?.message || "The order status could not be updated.");
+    }
+  };
+
+  const nextStatus = {
+    pending: "confirmed",
+    confirmed: "preparing",
+    preparing: "out_for_delivery",
+    out_for_delivery: "delivered",
+    shipped: "delivered",
   };
 
   if (loading) return (
@@ -45,14 +73,14 @@ export default function AdminOrders() {
     <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold text-gray-900">Manage Orders</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Manage orders</h1>
           <Link href="/dashboard/admin" className="text-sm text-green-600 hover:underline">← Back</Link>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
           <input
             type="text"
-            placeholder="Search order, buyer or seller..."
+            placeholder="Search order, buyer or store manager..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
@@ -65,6 +93,8 @@ export default function AdminOrders() {
             <option value="">All statuses</option>
             <option value="pending">Pending</option>
             <option value="confirmed">Confirmed</option>
+            <option value="preparing">Preparing</option>
+            <option value="out_for_delivery">Out for delivery</option>
             <option value="shipped">Shipped</option>
             <option value="delivered">Delivered</option>
             <option value="cancelled">Cancelled</option>
@@ -83,6 +113,8 @@ export default function AdminOrders() {
           </select>
         </div>
 
+        {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -90,7 +122,7 @@ export default function AdminOrders() {
                 <tr>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Order</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Buyer</th>
-                  <th className="px-4 py-3 text-left text-gray-500 font-medium">Seller</th>
+                  <th className="px-4 py-3 text-left text-gray-500 font-medium">Store manager</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Amount</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Payment</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Status</th>
@@ -111,19 +143,12 @@ export default function AdminOrders() {
                     </td>
                     <td className="px-4 py-3">{statusBadge(order.status)}</td>
                     <td className="px-4 py-3">
-                      {order.paymentStatus === "paid" && order.status !== "refunded" && (
+                      {nextStatus[order.status] && !(order.status === "pending" && order.paymentMethod === "stripe" && order.paymentStatus !== "paid") && (
                         <button
-                          onClick={async () => {
-                            if (!confirm("Refund this order?")) return;
-                            await apiFetch(`/api/orders/${order._id}/status`, {
-                              method: "PATCH",
-                              body: JSON.stringify({ status: "refunded" }),
-                            });
-                            window.location.reload();
-                          }}
-                          className="text-xs px-3 py-1 rounded bg-purple-600 text-white hover:bg-purple-700"
+                          onClick={() => advanceOrder(order, nextStatus[order.status])}
+                          className="text-xs px-3 py-1 rounded bg-green-600 text-white hover:bg-green-700"
                         >
-                          Refund
+                          {nextStatus[order.status].replace(/_/g, " ")}
                         </button>
                       )}
                     </td>

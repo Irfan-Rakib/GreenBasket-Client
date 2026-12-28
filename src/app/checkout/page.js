@@ -1,175 +1,224 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { apiFetch } from "@/lib/api";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CreditCard, ArrowLeft, Package, Shield, Truck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, CheckCircle2, CreditCard, LockKeyhole, Truck } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { useCart } from "@/context/CartContext";
+import { apiFetch } from "@/lib/api";
 
-export const dynamic = "force-dynamic";
+const money = (value) => `$${Number(value || 0).toFixed(2)}`;
+const addressForUser = (user) => {
+  const address = user?.address && typeof user.address === "object" ? user.address : {};
+  return {
+    name: user?.name || "",
+    phone: user?.phone || "",
+    street: address.street || "",
+    city: address.city || "",
+    zip: address.zip || "",
+  };
+};
 
-export default function Checkout() {
+export default function CheckoutPage() {
   const router = useRouter();
-  const [listingId, setListingId] = useState("");
-  const [listing, setListing] = useState(null);
-  const [orderId, setOrderId] = useState("");
-  const [loading, setLoading] = useState(true);
+  const { user, loading: authLoading } = useAuth();
+  const { cart, loading: cartLoading, refreshCart } = useCart();
+  const [form, setForm] = useState(null);
+  const formValues = form || addressForUser(user);
+  const [paymentMethod, setPaymentMethod] = useState("stripe");
+  const [pendingOrderId, setPendingOrderId] = useState("");
+  const [pendingOrderReady, setPendingOrderReady] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setListingId(params.get("listingId") || "");
-  }, []);
-
-  useEffect(() => {
-    if (listingId) {
-      apiFetch(`/api/listings/${listingId}`).then((d) => {
-        setListing(d.data);
-        setLoading(false);
-      }).catch(() => setLoading(false));
-    }
-  }, [listingId]);
-
-  const handleBuyNow = async (e) => {
-    e.preventDefault();
-    if (listing.status !== "approved") {
-      setError("This listing is no longer available for purchase.");
-      return;
-    }
-    setLoading(true);
-    setError("");
-    try {
-      let currentOrderId = orderId;
-      if (!currentOrderId) {
-        const order = await apiFetch("/api/orders/", {
-          method: "POST",
-          body: JSON.stringify({
-            listingId,
-            shippingAddress: {
-              name: e.target.elements.name.value,
-              phone: e.target.elements.phone.value,
-              street: e.target.elements.street.value,
-              city: e.target.elements.city.value,
-              zip: e.target.elements.zip.value,
-            },
-          }),
-        });
-        currentOrderId = order.data._id;
-        setOrderId(currentOrderId);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      if (!user || authLoading) {
+        setPendingOrderReady(true);
+        return;
       }
-      const checkout = await apiFetch("/api/payments/checkout", {
+      const saved = sessionStorage.getItem("greenbasket-pending-order");
+      if (saved) {
+        try {
+          const pending = JSON.parse(saved);
+          if (pending.paymentMethod === "stripe" && pending.orderId) {
+            setPendingOrderId(pending.orderId);
+            setPaymentMethod("stripe");
+          }
+        } catch {
+          sessionStorage.removeItem("greenbasket-pending-order");
+        }
+      }
+      setPendingOrderReady(true);
+    });
+    return () => { active = false; };
+  }, [user, authLoading]);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...(current || addressForUser(user)), [name]: value }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    setSubmitting(true);
+    try {
+      if (paymentMethod === "stripe") {
+        let orderId = pendingOrderId;
+        if (!orderId) {
+          const orderResponse = await apiFetch("/api/orders", {
+            method: "POST",
+            body: JSON.stringify({ shippingAddress: formValues, paymentMethod }),
+          });
+          orderId = orderResponse.data._id;
+          setPendingOrderId(orderId);
+          sessionStorage.setItem("greenbasket-pending-order", JSON.stringify({ orderId, paymentMethod }));
+        }
+        const checkoutResponse = await apiFetch("/api/payments/checkout", {
+          method: "POST",
+          body: JSON.stringify({ orderId }),
+        });
+        if (checkoutResponse.data?.paid && checkoutResponse.data?.sessionId) {
+          router.push(`/payment/success?session_id=${encodeURIComponent(checkoutResponse.data.sessionId)}`);
+          return;
+        }
+        if (typeof checkoutResponse.data?.url !== "string" || !checkoutResponse.data.url) {
+          throw new Error("Stripe did not return a checkout link. Cancel this pending order or try again.");
+        }
+        window.location.assign(checkoutResponse.data.url);
+        return;
+      }
+
+      const response = await apiFetch("/api/orders", {
         method: "POST",
-        body: JSON.stringify({ orderId: currentOrderId }),
+        body: JSON.stringify({ shippingAddress: formValues, paymentMethod }),
       });
-      window.location.href = checkout.data.url;
+      sessionStorage.removeItem("greenbasket-pending-order");
+      await refreshCart();
+      router.push(`/order-placed?orderId=${response.data._id}`);
     } catch (err) {
-      setError(err.data?.message || "Checkout failed. You can retry payment.");
-      setLoading(false);
+      setError(err.data?.message || "Checkout could not be completed. Review your details and try again.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  if (loading || !listing) return (
-    <div className="min-h-screen flex items-center justify-center py-20">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
-    </div>
-  );
+  const cancelPendingOrder = async () => {
+    if (!pendingOrderId) return;
+    setError("");
+    setNotice("");
+    setSubmitting(true);
+    try {
+      await apiFetch("/api/payments/cancel", {
+        method: "POST",
+        body: JSON.stringify({ orderId: pendingOrderId }),
+      });
+      sessionStorage.removeItem("greenbasket-pending-order");
+      setPendingOrderId("");
+      setPaymentMethod("cod");
+      setNotice("Stripe checkout cancelled. Cash on delivery is selected; choose Stripe to retry online.");
+      await refreshCart();
+    } catch (err) {
+      setError(err.data?.message || "The pending Stripe checkout could not be cancelled.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (authLoading || cartLoading || !pendingOrderReady) return <div className="gb-page-loading" role="status">Preparing your checkout...</div>;
+  if (user?.role !== "user") {
+    return (
+      <main className="gb-container gb-checkout-empty">
+        <h1>Shopping orders are for buyer accounts</h1>
+        <p>{user ? "Store managers and administrators can manage GreenBasket, but only buyer accounts can place grocery orders." : "Sign in with a buyer account to place your grocery order."}</p>
+        <Link href={user ? "/shop" : "/login?next=%2Fcheckout"} className="gb-button gb-button--primary">
+          {user ? "Browse groceries" : "Sign in"}
+        </Link>
+      </main>
+    );
+  }
+  if (cart.items.length === 0 && !pendingOrderId) {
+    return (
+      <main className="gb-container gb-checkout-empty">
+        <h1>Your basket is empty</h1>
+        <p>Add groceries from a neighborhood store before checkout.</p>
+        <Link href="/shop" className="gb-button gb-button--primary">Go to shop</Link>
+      </main>
+    );
+  }
+
+  const unavailable = cart.items.some((item) => item.unavailable || !item.product);
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto">
-        <div className="flex items-center gap-2 mb-6">
-          <Link href={`/listing/${listingId}`} className="text-sm text-green-600 hover:underline flex items-center gap-1">
-            <ArrowLeft className="w-3 h-3" /> Back
-          </Link>
-          <h1 className="text-3xl font-bold text-gray-900">Checkout</h1>
+    <main className="gb-checkout-page">
+      <div className="gb-container">
+        <div className="gb-checkout-heading">
+          <Link href="/cart"><ArrowLeft size={16} /> Back to basket</Link>
+          <h1>Delivery and payment</h1>
         </div>
-
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-          <div className="grid lg:grid-cols-2 gap-8">
-            <div>
-              <h2 className="text-xl font-bold text-gray-900 mb-4">Order Summary</h2>
-              <div className="p-4 bg-gray-50 rounded-lg border border-gray-100 mb-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
-                    {(listing.images && listing.images.length > 0) ? (
-                      <img src={listing.images[0]} alt={listing.title} className="w-full h-full object-cover rounded-lg" />
-                    ) : (
-                      <span className="text-gray-400 text-xs">No Image</span>
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-gray-900">{listing.title}</h3>
-                    <p className="text-sm text-gray-500">{listing.condition}</p>
-                  </div>
-                </div>
-                <div className="flex justify-between text-lg font-bold">
-                  <span className="text-gray-900">Total</span>
-                  <span className="text-gray-900">${listing.price}</span>
-                </div>
-              </div>
-              <p className="text-sm text-gray-500 mb-4">Secure payment powered by Stripe.</p>
-              <div className="flex items-center gap-2 text-sm">
-                <Shield className="w-4 h-4 text-green-600" />
-                <span>Your payment is encrypted and secure.</span>
+        <form onSubmit={handleSubmit} className="gb-checkout-layout">
+          <section className="gb-checkout-form">
+            <div className="gb-checkout-panel">
+              <h2><Truck size={19} /> Delivery address</h2>
+              {pendingOrderId && <p className="gb-order-summary__note">This address is saved to your pending Stripe order. Cancel that checkout before starting a new order with different details.</p>}
+              <div className="gb-checkout-fields">
+                <label>Full name<input name="name" autoComplete="name" required disabled={Boolean(pendingOrderId)} value={formValues.name} onChange={handleChange} /></label>
+                <label>Phone number<input name="phone" type="tel" autoComplete="tel" required disabled={Boolean(pendingOrderId)} value={formValues.phone} onChange={handleChange} /></label>
+                <label className="gb-checkout-fields__wide">Street address<input name="street" autoComplete="street-address" required disabled={Boolean(pendingOrderId)} value={formValues.street} onChange={handleChange} /></label>
+                <label>City<input name="city" autoComplete="address-level2" required disabled={Boolean(pendingOrderId)} value={formValues.city} onChange={handleChange} /></label>
+                <label>Postcode<input name="zip" autoComplete="postal-code" required disabled={Boolean(pendingOrderId)} value={formValues.zip} onChange={handleChange} /></label>
               </div>
             </div>
-
-            <div>
-              <h2 className="text-xl font-bold text-gray-900 mb-4">Shipping Information</h2>
-              <form onSubmit={handleBuyNow} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-                  <input
-                    type="text"
-                    name="name"
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Phone</label>
-                  <input
-                    type="tel"
-                    name="phone"
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Street Address</label>
-                  <input
-                    type="text"
-                    name="street"
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">City</label>
-                    <input type="text" name="city" required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">ZIP Code</label>
-                    <input type="text" name="zip" required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none" />
-                  </div>
-                </div>
-                {error && (
-                  <div className="p-3 rounded-lg bg-red-50 text-red-600 text-sm border border-red-100">{error}</div>
-                )}
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-3 rounded-lg font-medium text-white bg-green-600 hover:bg-green-700 disabled:opacity-70 transition-colors flex items-center justify-center gap-2"
-                >
-                  {loading ? "Processing..." : <><CreditCard className="w-4 h-4" /> {orderId ? "Retry Payment" : "Proceed to Stripe Payment"}</>}
+            <div className="gb-checkout-panel">
+              <h2><CreditCard size={19} /> How would you like to pay?</h2>
+              <label className={`gb-payment-choice ${paymentMethod === "stripe" ? "is-selected" : ""}`}>
+                <input type="radio" name="paymentMethod" value="stripe" checked={paymentMethod === "stripe"} onChange={(event) => setPaymentMethod(event.target.value)} />
+                <span><strong>Pay online with Stripe</strong><small>Secure card payment before delivery</small></span>
+                <CreditCard size={19} />
+              </label>
+              <label className={`gb-payment-choice ${paymentMethod === "cod" ? "is-selected" : ""} ${pendingOrderId ? "is-disabled" : ""}`}>
+                <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === "cod"} disabled={Boolean(pendingOrderId)} onChange={(event) => setPaymentMethod(event.target.value)} />
+                <span><strong>Cash on delivery</strong><small>{pendingOrderId ? "Unavailable while a Stripe order is pending" : "Pay when your groceries arrive"}</small></span>
+                <LockKeyhole size={19} />
+              </label>
+              {pendingOrderId && (
+                <button type="button" onClick={cancelPendingOrder} disabled={submitting} className="gb-button gb-button--plain mt-3 w-full" aria-label="Cancel pending Stripe order and switch to cash on delivery">
+                  {submitting ? "Cancelling Stripe checkout..." : "Cancel Stripe checkout and switch to cash"}
                 </button>
-              </form>
+              )}
             </div>
-          </div>
-        </div>
+            {error && <div className="gb-cart-alert" role="alert">{error}</div>}
+            {notice && <p className="gb-order-summary__note" role="status">{notice}</p>}
+            {unavailable && <div className="gb-cart-alert" role="alert">A basket item is no longer available. <Link href="/cart">Update your basket</Link> before checkout.</div>}
+            <button type="submit" disabled={submitting || unavailable || (cart.items.length === 0 && !pendingOrderId)} className="gb-button gb-button--primary gb-checkout-submit">
+              {submitting ? "Placing your order…" : paymentMethod === "cod" ? "Place cash-on-delivery order" : "Continue to Stripe"}
+              {submitting ? <span className="gb-spinner" /> : <CheckCircle2 size={17} />}
+            </button>
+          </section>
+
+          <aside className="gb-order-summary">
+            <h2>Your order</h2>
+            {cart.store && <p className="gb-cart-store">From <strong>{cart.store.name}</strong></p>}
+            {cart.items.map((item) => (
+              <div className="gb-checkout-line" key={item.product?._id || item.productId}>
+                <span>{item.quantity} × {item.product?.title || "Unavailable product"}</span>
+                <strong>{money(item.lineTotal)}</strong>
+              </div>
+            ))}
+            <div><span>Subtotal</span><strong>{money(cart.subtotal)}</strong></div>
+            {cart.savings > 0 && <div className="gb-order-summary__savings"><span>Store offers</span><strong>−{money(cart.savings)}</strong></div>}
+            <div><span>Delivery</span><strong>{cart.deliveryFee === 0 ? "Free" : money(cart.deliveryFee)}</strong></div>
+            <div className="gb-order-summary__total"><span>Total</span><strong>{money(cart.total)}</strong></div>
+            <p className="gb-order-summary__note">Delivery from one local store, packed with care.</p>
+          </aside>
+        </form>
       </div>
-    </div>
+    </main>
   );
 }
