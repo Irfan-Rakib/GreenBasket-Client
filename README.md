@@ -6,6 +6,18 @@ Responsive Next.js storefront and role-based dashboards for the GreenBasket groc
 
 No public client deployment URL is configured yet. For local development, open [http://localhost:3000](http://localhost:3000) after starting the client and server.
 
+## Architecture
+
+```text
+Browser
+  └── Next.js App Router
+        ├── storefront, cart, checkout, and role dashboards
+        ├── auth and payment return pages
+        └── shared API client ── HTTP/JSON + JWT ──> Express API ──> MongoDB
+```
+
+GreenBasket is split into two independent Node.js projects: this Next.js client and the Express API in [`app/`](../app/README.md). Each project has its own dependencies and commands.
+
 ## Stack
 
 - Node.js 20.19+
@@ -23,17 +35,17 @@ cd web
 npm install
 ```
 
-Create `web/.env.local` (Next.js also reads `.env`) with the frontend settings:
+Create `web/.env.local` (Next.js also reads `.env`) with the client settings:
 
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_API_URL` | Express API origin; defaults to `http://localhost:8000` |
-| `NEXT_PUBLIC_APP_URL` | Frontend origin; defaults to the current browser origin |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe browser configuration, if needed by the payment UI |
-| `GOOGLE_CLIENT_ID` | Google sign-in OAuth client ID |
-| `GOOGLE_CLIENT_SECRET` | Google sign-in OAuth client secret; server-side only |
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | No | Express API origin; defaults to `http://localhost:8000` |
+| `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SERVER_URL` | No | Legacy API-origin fallbacks; prefer `NEXT_PUBLIC_API_URL` |
+| `NEXT_PUBLIC_APP_URL` | No | Frontend origin; defaults to the current browser origin |
+| `GOOGLE_CLIENT_ID` | Google sign-in | OAuth client ID; use the same client ID on the API |
+| `GOOGLE_CLIENT_SECRET` | Google sign-in | OAuth client secret; server-side only |
 
-If you enable the optional Better Auth integration, configure its `BETTER_AUTH_*` values server-side. The marketplace's protected API requests use the Express-issued JWT.
+The marketplace API uses an Express-issued JWT for protected requests. The optional Better Auth route is separate from this API-token flow; configure `BETTER_AUTH_*` server-side only if enabling that integration. Stripe Checkout is hosted by Stripe and created by the Express API, so the client does not need a Stripe secret key.
 
 Start the frontend in a separate terminal from the API:
 
@@ -61,15 +73,46 @@ Open `http://localhost:3000`. The API must also be running at the configured `NE
 - **Admin dashboard:** customer and manager accounts, store assignment, products, orders, transactions, and platform analytics.
 - **Grocery assistant:** Gemini-powered meal ideas, weekly lists, unit guidance, and in-stock product alternatives.
 
+## Application routes
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Marketplace home |
+| `/shop` | Search, filter, and paginate products |
+| `/stores` | Browse neighborhood stores |
+| `/cart`, `/checkout` | Review the basket, enter delivery details, and select payment |
+| `/login`, `/register` | Sign in or create a customer account |
+| `/forgot-password`, `/reset-password` | Password recovery |
+| `/dashboard/user` | Customer orders, shopping activity, and profile |
+| `/dashboard/seller` | Assigned-store inventory and order management |
+| `/dashboard/admin` | Platform management and analytics |
+| `/ai-assistant` | Grocery questions, meal ideas, and catalogue recommendations |
+| `/payment/success`, `/payment/fail`, `/payment/cancel` | Payment return and recovery flows |
+
 ## Authentication and integrations
 
-The API uses JWTs for protected requests. The client reads the signed-in token and sends it as a Bearer token. Google sign-in uses the same OAuth client ID on the frontend and backend; register this local callback URL in Google Cloud:
+The shared API client attaches the signed-in token as a Bearer token to protected API calls. Google sign-in uses the same OAuth client ID on the frontend and backend; register this local callback URL in Google Cloud:
 
 ```text
 http://localhost:3000/api/auth/callback/google
 ```
 
-Stripe, ImgBB, SMTP, and Gemini credentials belong in server-side environment variables—never expose secret keys through `NEXT_PUBLIC_*`. See [the server setup guide](../app/README.md) for backend configuration.
+Stripe secret, ImgBB, SMTP, and Gemini credentials belong in the server environment—never expose them through `NEXT_PUBLIC_*`. For production, set `NEXT_PUBLIC_API_URL` to the deployed API origin and allow the deployed frontend origin in the API's `FRONTEND_URL`.
+
+## Quality checks
+
+Run from `web/` before deployment:
+
+```powershell
+npm run lint
+npm run build
+```
+
+There is no separate frontend unit-test or type-check script. The production build is the frontend compilation check.
+
+## Deployment
+
+Deploy `web/` as a Next.js application. Configure environment values in the hosting platform and register the production Google OAuth callback URL. `NEXT_PUBLIC_*` values are exposed to browser code and embedded at build time, so rebuild after changing them. The API must be deployed separately; see the [server deployment guide](../app/README.md#deployment).
 
 ## Troubleshooting
 
