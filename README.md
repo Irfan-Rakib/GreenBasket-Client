@@ -4,7 +4,7 @@ Responsive Next.js storefront and role-based dashboards for the GreenBasket groc
 
 ## Live demo
 
-No public client deployment URL is configured yet. For local development, open [http://localhost:3000](http://localhost:3000) after starting the client and server.
+No public client deployment URL is configured yet. For local development, open [https://greenbasket-client-drab.vercel.app/](https://greenbasket-client-drab.vercel.app/) after starting the client and server.
 
 ## Architecture
 
@@ -37,13 +37,13 @@ npm install
 
 Create `web/.env.local` (Next.js also reads `.env`) with the client settings:
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | No | Express API origin; defaults to `http://localhost:8000` |
-| `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SERVER_URL` | No | Legacy API-origin fallbacks; prefer `NEXT_PUBLIC_API_URL` |
-| `NEXT_PUBLIC_APP_URL` | No | Frontend origin; defaults to the current browser origin |
-| `GOOGLE_CLIENT_ID` | Google sign-in | OAuth client ID; use the same client ID on the API |
-| `GOOGLE_CLIENT_SECRET` | Google sign-in | OAuth client secret; server-side only |
+| Variable                                             | Required       | Purpose                                                   |
+| ---------------------------------------------------- | -------------- | --------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`                                | No             | Express API origin; defaults to `http://localhost:8000`   |
+| `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SERVER_URL` | No             | Legacy API-origin fallbacks; prefer `NEXT_PUBLIC_API_URL` |
+| `NEXT_PUBLIC_APP_URL`                                | No             | Frontend origin; defaults to the current browser origin   |
+| `GOOGLE_CLIENT_ID`                                   | Google sign-in | OAuth client ID; use the same client ID on the API        |
+| `GOOGLE_CLIENT_SECRET`                               | Google sign-in | OAuth client secret; server-side only                     |
 
 The marketplace API uses an Express-issued JWT for protected requests. The optional Better Auth route is separate from this API-token flow; configure `BETTER_AUTH_*` server-side only if enabling that integration. Stripe Checkout is hosted by Stripe and created by the Express API, so the client does not need a Stripe secret key.
 
@@ -57,12 +57,12 @@ Open `http://localhost:3000`. The API must also be running at the configured `NE
 
 ## Commands
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the development server |
+| Command         | Description                      |
+| --------------- | -------------------------------- |
+| `npm run dev`   | Start the development server     |
 | `npm run build` | Build the production application |
-| `npm start` | Serve the production build |
-| `npm run lint` | Run ESLint |
+| `npm start`     | Serve the production build       |
+| `npm run lint`  | Run ESLint                       |
 
 ## Main experiences
 
@@ -75,19 +75,19 @@ Open `http://localhost:3000`. The API must also be running at the configured `NE
 
 ## Application routes
 
-| Route | Purpose |
-| --- | --- |
-| `/` | Marketplace home |
-| `/shop` | Search, filter, and paginate products |
-| `/stores` | Browse neighborhood stores |
-| `/cart`, `/checkout` | Review the basket, enter delivery details, and select payment |
-| `/login`, `/register` | Sign in or create a customer account |
-| `/forgot-password`, `/reset-password` | Password recovery |
-| `/dashboard/user` | Customer orders, shopping activity, and profile |
-| `/dashboard/seller` | Assigned-store inventory and order management |
-| `/dashboard/admin` | Platform management and analytics |
-| `/ai-assistant` | Grocery questions, meal ideas, and catalogue recommendations |
-| `/payment/success`, `/payment/fail`, `/payment/cancel` | Payment return and recovery flows |
+| Route                                                  | Purpose                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------- |
+| `/`                                                    | Marketplace home                                              |
+| `/shop`                                                | Search, filter, and paginate products                         |
+| `/stores`                                              | Browse neighborhood stores                                    |
+| `/cart`, `/checkout`                                   | Review the basket, enter delivery details, and select payment |
+| `/login`, `/register`                                  | Sign in or create a customer account                          |
+| `/forgot-password`, `/reset-password`                  | Password recovery                                             |
+| `/dashboard/user`                                      | Customer orders, shopping activity, and profile               |
+| `/dashboard/seller`                                    | Assigned-store inventory and order management                 |
+| `/dashboard/admin`                                     | Platform management and analytics                             |
+| `/ai-assistant`                                        | Grocery questions, meal ideas, and catalogue recommendations  |
+| `/payment/success`, `/payment/fail`, `/payment/cancel` | Payment return and recovery flows                             |
 
 ## Authentication and integrations
 
