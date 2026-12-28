@@ -7,6 +7,7 @@ import { Plus, List, ShoppingCart, Trash2, Edit2, Clock } from "lucide-react";
 
 export default function SellerListings() {
   const [listings, setListings] = useState([]);
+  const [sales, setSales] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -14,6 +15,14 @@ export default function SellerListings() {
       setListings(d.data.listings || []);
       setLoading(false);
     }).catch(() => setLoading(false));
+    apiFetch("/api/orders/seller").then((d) => {
+      const counts = {};
+      (d.data.orders || []).forEach((o) => {
+        const key = o.listingId?._id || o.listingId;
+        counts[key] = (counts[key] || 0) + 1;
+      });
+      setSales(counts);
+    }).catch(() => {});
   }, []);
 
   const statusColor = {
@@ -54,6 +63,7 @@ export default function SellerListings() {
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Price</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Status</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Views</th>
+                  <th className="px-4 py-3 text-left text-gray-500 font-medium">Sales</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Actions</th>
                 </tr>
               </thead>
@@ -72,11 +82,12 @@ export default function SellerListings() {
                     <td className="px-4 py-3 text-gray-900 font-medium">{item.title}</td>
                     <td className="px-4 py-3 text-gray-900 font-medium">${item.price}</td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-1 rounded text-xs font-medium ${statusColor[item.status]?.className || "bg-gray-100 text-gray-700"}`}>
+                      <span className={`px-2 py-1 rounded text-xs font-medium ${statusColor[item.status] || "bg-gray-100 text-gray-700"}`}>
                         {item.status}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-gray-500">{item.views}</td>
+                    <td className="px-4 py-3 text-gray-500">{sales[item._id] || 0}</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
                         <Link href={`/dashboard/seller/listings/${item._id}/edit`} className="text-green-600 hover:underline text-sm">Edit</Link>
@@ -86,7 +97,7 @@ export default function SellerListings() {
                   </tr>
                 ))}
                 {(listings || []).length === 0 && (
-                  <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-500">No listings yet. Create your first listing!</td></tr>
+                  <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">No listings yet. Create your first listing!</td></tr>
                 )}
               </tbody>
             </table>

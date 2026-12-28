@@ -30,17 +30,14 @@ export default function UserOrderDetails() {
   const handleSubmitReview = async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
-    await apiFetch(`/api/orders/${params.id}/reviews`, {
+    await apiFetch(`/api/reviews/orders/${params.id}`, {
       method: "POST",
       body: JSON.stringify({
         rating: formData.get("rating"),
         comment: formData.get("comment"),
-        sellerId: order?.sellerId,
-        listingId: order?.listingId,
       }),
     });
     setReviewSubmitted(true);
-    window.location.reload();
   };
 
   if (loading) return (
@@ -68,7 +65,11 @@ export default function UserOrderDetails() {
             <div className="grid md:grid-cols-2 gap-6 mb-6">
               <div>
                 <h3 className="font-bold text-gray-900 mb-2">Listing</h3>
-                <p className="text-gray-700">{order.listingId?.title || order.listingId}</p>
+                <p className="text-gray-700">{order.listing?.title || order.listing?._id || order.listingId}</p>
+              </div>
+              <div>
+                <h3 className="font-bold text-gray-900 mb-2">Seller</h3>
+                <p className="text-gray-700">{order.seller?.name || "Seller"}</p>
               </div>
               <div>
                 <h3 className="font-bold text-gray-900 mb-2">Amount</h3>
@@ -132,6 +133,12 @@ export default function UserOrderDetails() {
               <button onClick={handleMarkDelivered} className="px-4 py-2 rounded-lg bg-green-600 text-white font-medium hover:bg-green-700">
                 Mark as Delivered
               </button>
+            )}
+
+            {order.paymentStatus === "unpaid" && order.status === "pending" && (
+              <Link href={`/checkout?listingId=${order.listing?._id || order.listingId}`} className="ml-3 inline-block px-4 py-2 rounded-lg border border-green-600 text-green-700 font-medium hover:bg-green-50">
+                Retry Payment
+              </Link>
             )}
 
             {order.status === "delivered" && order.paymentStatus === "paid" && !reviewSubmitted && (

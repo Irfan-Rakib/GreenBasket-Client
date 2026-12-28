@@ -9,12 +9,21 @@ export default function AdminOrders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const [statusFilter, setStatusFilter] = useState("");
+  const [paymentFilter, setPaymentFilter] = useState("");
+  const [search, setSearch] = useState("");
+
   useEffect(() => {
-    apiFetch("/api/admin/orders").then((d) => {
+    const params = new URLSearchParams();
+    if (statusFilter) params.append("status", statusFilter);
+    if (paymentFilter) params.append("paymentStatus", paymentFilter);
+    if (search) params.append("search", search);
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    apiFetch(`/api/admin/orders${suffix}`).then((d) => {
       setOrders(d.data.orders || []);
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, []);
+  }, [statusFilter, paymentFilter, search]);
 
   const statusBadge = (status) => {
     const styles = {
@@ -40,6 +49,40 @@ export default function AdminOrders() {
           <Link href="/dashboard/admin" className="text-sm text-green-600 hover:underline">← Back</Link>
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+          <input
+            type="text"
+            placeholder="Search order, buyer or seller..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+          />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+          >
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="shipped">Shipped</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="refunded">Refunded</option>
+          </select>
+          <select
+            value={paymentFilter}
+            onChange={(e) => setPaymentFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+          >
+            <option value="">All payments</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="paid">Paid</option>
+            <option value="failed">Failed</option>
+            <option value="refunded">Refunded</option>
+          </select>
+        </div>
+
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -51,14 +94,15 @@ export default function AdminOrders() {
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Amount</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Payment</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Status</th>
+                  <th className="px-4 py-3 text-left text-gray-500 font-medium">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {(orders || []).map((order) => (
                   <tr key={order._id} className="border-b border-gray-100 hover:bg-gray-50">
                     <td className="px-4 py-3 text-gray-900 font-medium">#{order._id?.toString().slice(-6)}</td>
-                    <td className="px-4 py-3 text-gray-700">{order.buyerId?.name || order.buyerId}</td>
-                    <td className="px-4 py-3 text-gray-700">{order.sellerId?.name || order.sellerId}</td>
+                    <td className="px-4 py-3 text-gray-700">{order.buyer?.name || order.buyer?._id || order.buyerId}</td>
+                    <td className="px-4 py-3 text-gray-700">{order.seller?.name || order.seller?._id || order.sellerId}</td>
                     <td className="px-4 py-3 text-gray-900 font-medium">${order.amount}</td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded text-xs font-medium ${order.paymentStatus === "paid" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
@@ -66,10 +110,27 @@ export default function AdminOrders() {
                       </span>
                     </td>
                     <td className="px-4 py-3">{statusBadge(order.status)}</td>
+                    <td className="px-4 py-3">
+                      {order.paymentStatus === "paid" && order.status !== "refunded" && (
+                        <button
+                          onClick={async () => {
+                            if (!confirm("Refund this order?")) return;
+                            await apiFetch(`/api/orders/${order._id}/status`, {
+                              method: "PATCH",
+                              body: JSON.stringify({ status: "refunded" }),
+                            });
+                            window.location.reload();
+                          }}
+                          className="text-xs px-3 py-1 rounded bg-purple-600 text-white hover:bg-purple-700"
+                        >
+                          Refund
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
                 {(orders || []).length === 0 && (
-                  <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-500">No orders found.</td></tr>
+                  <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">No orders found.</td></tr>
                 )}
               </tbody>
             </table>

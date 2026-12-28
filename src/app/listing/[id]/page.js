@@ -4,14 +4,14 @@ import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
-import { ShoppingCart, Phone, Mail, MapPin, Star, ChevronRight } from "lucide-react";
+import { ShoppingCart, Phone, Mail, MapPin, Star, ChevronRight, ShieldCheck } from "lucide-react";
 
 export default function ListingDetail() {
   const router = useRouter();
   const params = useParams();
   const [listing, setListing] = useState(null);
+  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     apiFetch(`/api/listings/${params.id}`)
@@ -20,6 +20,9 @@ export default function ListingDetail() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
+    apiFetch(`/api/reviews/listing/${params.id}`)
+      .then((d) => setReviews(d.data || []))
+      .catch(() => setReviews([]));
   }, [params.id]);
 
   if (loading) return (
@@ -82,7 +85,7 @@ export default function ListingDetail() {
               <div className="grid grid-cols-2 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
                 <div>
                   <p className="text-xs text-gray-500 uppercase font-bold">Category</p>
-                  <p className="text-gray-900">{listing.categoryId?.name || listing.categoryId || "General"}</p>
+                  <p className="text-gray-900">{listing.category?.name || "General"}</p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 uppercase font-bold">Location</p>
@@ -103,11 +106,7 @@ export default function ListingDetail() {
               <h3 className="font-bold text-gray-900 mb-4">Purchase</h3>
               <div className="flex items-center gap-4 mb-6">
                 <span className="text-xl font-bold text-gray-900">${listing.price}</span>
-                <div className="flex items-center gap-2">
-                  <button onClick={() => setQuantity(q => Math.max(1, q - 1))} className="w-8 h-8 border border-gray-300 rounded-lg hover:bg-gray-100 flex items-center justify-center">−</button>
-                  <span className="w-8 text-center font-medium">{quantity}</span>
-                  <button onClick={() => setQuantity(q => q + 1)} className="w-8 h-8 border border-gray-300 rounded-lg hover:bg-gray-100 flex items-center justify-center">+</button>
-                </div>
+                <span className="text-sm text-gray-500">Quantity: 1</span>
               </div>
               <button
                 onClick={handleBuyNow}
@@ -117,6 +116,38 @@ export default function ListingDetail() {
                 <ShoppingCart className="w-5 h-5" />
                 {listing.status === "approved" ? "Buy Now" : "Not Available"}
               </button>
+            </div>
+
+            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-bold">
+                  {(listing.seller?.businessName || listing.seller?.name || "S").charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <h3 className="font-bold text-gray-900">{listing.seller?.businessName || listing.seller?.name || "Seller"}</h3>
+                  <p className="text-sm text-gray-500">{listing.seller?.location || "Location not provided"}</p>
+                </div>
+                <ShieldCheck className="w-4 h-4 text-green-600 ml-auto" />
+              </div>
+            </div>
+
+            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+              <h3 className="font-bold text-gray-900 mb-4">Reviews ({reviews.length})</h3>
+              {reviews.length === 0 ? (
+                <p className="text-sm text-gray-500">No reviews yet.</p>
+              ) : (
+                <div className="space-y-4">
+                  {reviews.map((review) => (
+                    <div key={review._id} className="border-b border-gray-100 pb-3 last:border-0">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-gray-900">{review.reviewer?.name || "Buyer"}</p>
+                        <span className="text-yellow-500 text-sm">{"★".repeat(review.rating)}</span>
+                      </div>
+                      <p className="text-sm text-gray-600 mt-1">{review.comment}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

@@ -9,18 +9,27 @@ export default function AdminUsers() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const [search, setSearch] = useState("");
+
   useEffect(() => {
-    apiFetch("/api/admin/users").then((d) => {
+    const suffix = search ? `?search=${encodeURIComponent(search)}` : "";
+    apiFetch(`/api/admin/users${suffix}`).then((d) => {
       setUsers(d.data.users || []);
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, []);
+  }, [search]);
 
   const banUser = async (id, isBanned) => {
     await apiFetch(`/api/admin/users/${id}/ban`, {
       method: "PATCH",
       body: JSON.stringify({ isBanned: !isBanned }),
     });
+    window.location.reload();
+  };
+
+  const promoteUser = async (id) => {
+    if (!confirm("Promote this user to an approved seller?")) return;
+    await apiFetch(`/api/admin/users/${id}/promote`, { method: "PATCH", body: JSON.stringify({}) });
     window.location.reload();
   };
 
@@ -35,6 +44,14 @@ export default function AdminUsers() {
           <h1 className="text-3xl font-bold text-gray-900">Manage Users</h1>
           <Link href="/dashboard/admin" className="text-sm text-green-600 hover:underline">← Back</Link>
         </div>
+
+        <input
+          type="text"
+          placeholder="Search by name or email..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full max-w-md mb-4 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+        />
 
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
@@ -68,7 +85,7 @@ export default function AdminUsers() {
                         {u.isBanned ? "Unban" : "Ban"}
                       </button>
                       {u.role === "user" && (
-                        <button onClick={() => banUser(u._id, !!u.isBanned)} className="ml-2 text-xs px-3 py-1 rounded bg-green-600 text-white hover:bg-green-700">Promote to Seller</button>
+                        <button onClick={() => promoteUser(u._id)} className="ml-2 text-xs px-3 py-1 rounded bg-green-600 text-white hover:bg-green-700">Promote to Seller</button>
                       )}
                     </td>
                   </tr>

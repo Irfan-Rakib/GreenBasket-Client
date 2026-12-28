@@ -1,49 +1,38 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { Search, Filter, SquareArrowDown, ArrowRight, MapPin, Tag } from "lucide-react";
 import { motion } from "framer-motion";
 
-export default function Browse() {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [condition, setCondition] = useState("");
-  const [location, setLocation] = useState("");
-  const [sort, setSort] = useState("newest");
-  const [page, setPage] = useState(1);
+function BrowseContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const query = searchParams.get("search") || "";
+  const category = searchParams.get("categoryId") || "";
+  const minPrice = searchParams.get("minPrice") || "";
+  const maxPrice = searchParams.get("maxPrice") || "";
+  const condition = searchParams.get("condition") || "";
+  const location = searchParams.get("location") || "";
+  const sort = searchParams.get("sort") || "newest";
+  const page = Number(searchParams.get("page")) || 1;
   const [listings, setListings] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
 
-  const fetchListings = async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (query) params.append("search", query);
-      if (category) params.append("category", category);
-      if (minPrice) params.append("minPrice", minPrice);
-      if (maxPrice) params.append("maxPrice", maxPrice);
-      if (condition) params.append("condition", condition);
-      if (location) params.append("location", location);
-      params.append("sort", sort);
-      params.append("page", String(page));
-      params.append("limit", "20");
-
-      const data = await apiFetch(`/api/listings/?${params.toString()}`);
-      setListings(data.data.listings || []);
-      setTotal(data.data.total || 0);
-      setTotalPages(data.data.totalPages || 1);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+  const updateFilters = (updates) => {
+    const params = new URLSearchParams(searchParams.toString());
+    Object.entries(updates).forEach(([key, value]) => {
+      if (value === "" || value === undefined || value === null) params.delete(key);
+      else params.set(key, value);
+    });
+    if (Object.keys(updates).some((key) => key !== "page")) params.set("page", "1");
+    const qs = params.toString();
+    router.push(qs ? `/browse?${qs}` : "/browse");
   };
 
   useEffect(() => {
@@ -51,10 +40,35 @@ export default function Browse() {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPage(1);
-    fetchListings();
-  }, [query, category, minPrice, maxPrice, condition, location, sort]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const params = new URLSearchParams();
+        if (query) params.append("search", query);
+        if (category) params.append("categoryId", category);
+        if (minPrice) params.append("minPrice", minPrice);
+        if (maxPrice) params.append("maxPrice", maxPrice);
+        if (condition) params.append("condition", condition);
+        if (location) params.append("location", location);
+        params.append("sort", sort);
+        params.append("page", String(page));
+        params.append("limit", "20");
+
+        const data = await apiFetch(`/api/listings/?${params.toString()}`);
+        if (cancelled) return;
+        setListings(data.data.listings || []);
+        setTotal(data.data.total || 0);
+        setTotalPages(data.data.totalPages || 1);
+      } catch (err) {
+        if (!cancelled) console.error(err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [query, category, minPrice, maxPrice, condition, location, sort, page]);
 
   const conditions = ["new", "like-new", "used", "refurbished"];
 
@@ -73,7 +87,7 @@ export default function Browse() {
                   type="text"
                   placeholder="Search products..."
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => updateFilters({ search: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none text-sm"
                 />
               </div>
@@ -88,19 +102,19 @@ export default function Browse() {
                 <label className="text-sm font-medium text-gray-700">Category</label>
                 <select
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  onChange={(e) => updateFilters({ categoryId: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none text-sm bg-white"
                 >
                   <option value="">All Categories</option>
                   {categories.map((c) => (
-                    <option key={c._id || c.name} value={c.name}>{c.name}</option>
+                    <option key={c._id || c.name} value={c._id || c.name}>{c.name}</option>
                   ))}
                 </select>
 
                 <label className="text-sm font-medium text-gray-700">Condition</label>
                 <select
                   value={condition}
-                  onChange={(e) => setCondition(e.target.value)}
+                  onChange={(e) => updateFilters({ condition: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none text-sm bg-white"
                 >
                   <option value="">Any Condition</option>
@@ -115,7 +129,7 @@ export default function Browse() {
                     <input
                       type="number"
                       value={minPrice}
-                      onChange={(e) => setMinPrice(e.target.value)}
+                      onChange={(e) => updateFilters({ minPrice: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none text-sm bg-white"
                     />
                   </div>
@@ -124,7 +138,7 @@ export default function Browse() {
                     <input
                       type="number"
                       value={maxPrice}
-                      onChange={(e) => setMaxPrice(e.target.value)}
+                      onChange={(e) => updateFilters({ maxPrice: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none text-sm bg-white"
                     />
                   </div>
@@ -135,7 +149,7 @@ export default function Browse() {
                   <input
                     type="text"
                     value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                    onChange={(e) => updateFilters({ location: e.target.value })}
                     placeholder="City or area"
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none text-sm bg-white"
                   />
@@ -150,7 +164,7 @@ export default function Browse() {
               </div>
               <select
                 value={sort}
-                onChange={(e) => setSort(e.target.value)}
+                onChange={(e) => updateFilters({ sort: e.target.value })}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none text-sm bg-white"
               >
                 <option value="newest">Newest First</option>
@@ -205,7 +219,7 @@ export default function Browse() {
                       </Link>
                       <p className="text-gray-500 text-sm mb-2">{item.location}</p>
                       <div className="flex items-center gap-2 text-xs text-gray-500 mb-3">
-                        <span>{item.categoryId?.name || item.categoryId || "General"}</span>
+                        <span>{item.category?.name || "General"}</span>
                         <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded">{item.condition}</span>
                         <MapPin className="w-3 h-3" />
                         <span>{item.location}</span>
@@ -231,7 +245,7 @@ export default function Browse() {
             {totalPages > 1 && (
               <div className="mt-8 flex items-center justify-between">
                 <button
-                  onClick={() => page > 1 && setPage(page - 1)}
+                  onClick={() => updateFilters({ page: String(page - 1) })}
                   disabled={page === 1}
                   className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
                 >
@@ -239,7 +253,7 @@ export default function Browse() {
                 </button>
                 <span className="text-sm text-gray-600">Page {page} of {totalPages}</span>
                 <button
-                  onClick={() => page < totalPages && setPage(page + 1)}
+                  onClick={() => updateFilters({ page: String(page + 1) })}
                   disabled={page >= totalPages}
                   className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
                 >
@@ -251,5 +265,13 @@ export default function Browse() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function Browse() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div></div>}>
+      <BrowseContent />
+    </Suspense>
   );
 }

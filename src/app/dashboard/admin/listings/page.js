@@ -9,12 +9,19 @@ export default function AdminListings() {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const [statusFilter, setStatusFilter] = useState("");
+  const [search, setSearch] = useState("");
+
   useEffect(() => {
-    apiFetch("/api/listings/").then((d) => {
+    const params = new URLSearchParams();
+    params.append("includeAll", "true");
+    if (statusFilter) params.append("status", statusFilter);
+    if (search) params.append("search", search);
+    apiFetch(`/api/admin/listings/?${params.toString()}`).then((d) => {
       setListings(d.data.listings || []);
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, []);
+  }, [statusFilter, search]);
 
   const updateStatus = async (id, status, isFeatured) => {
     await apiFetch(`/api/admin/listings/${id}`, {
@@ -44,6 +51,28 @@ export default function AdminListings() {
           <Link href="/dashboard/admin" className="text-sm text-green-600 hover:underline">← Back</Link>
         </div>
 
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
+          <input
+            type="text"
+            placeholder="Search listings..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+          />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+          >
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="sold">Sold</option>
+            <option value="active">Active</option>
+          </select>
+        </div>
+
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -62,7 +91,7 @@ export default function AdminListings() {
                     <td className="px-4 py-3 text-gray-900 font-medium">{item.title}</td>
                     <td className="px-4 py-3 text-gray-900 font-medium">${item.price}</td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-1 rounded text-xs font-medium ${statusColor[item.status]?.className || "bg-gray-100 text-gray-700"}`}>
+                      <span className={`px-2 py-1 rounded text-xs font-medium ${statusColor[item.status] || "bg-gray-100 text-gray-700"}`}>
                         {item.status}
                       </span>
                     </td>

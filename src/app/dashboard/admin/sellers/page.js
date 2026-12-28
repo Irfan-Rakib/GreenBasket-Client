@@ -3,21 +3,23 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import Link from "next/link";
-import { Building2, Shield, Clock, Trash2, Edit2 } from "lucide-react";
+import { Building2, Shield, Clock } from "lucide-react";
 
 export default function AdminSellers() {
   const [apps, setApps] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiFetch("/api/seller-applications/").then((d) => {
-      setApps(d.data.applications || []);
-      setLoading(false);
-    }).catch(() => setLoading(false));
+    apiFetch("/api/admin/applications")
+      .then((d) => {
+        setApps(d.data.applications || []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, []);
 
   const reviewApp = async (id, status) => {
-    await apiFetch(`/api/seller-applications/${id}/review`, {
+    await apiFetch(`/api/admin/applications/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
     });
@@ -47,7 +49,8 @@ export default function AdminSellers() {
             <table className="w-full text-sm">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-gray-500 font-medium">Business Name</th>
+                  <th className="px-4 py-3 text-left text-gray-500 font-medium">Applicant</th>
+                  <th className="px-4 py-3 text-left text-gray-500 font-medium">Business</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Status</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Applied At</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Action</th>
@@ -56,9 +59,16 @@ export default function AdminSellers() {
               <tbody>
                 {(apps || []).map((app) => (
                   <tr key={app._id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="px-4 py-3 text-gray-900 font-medium">{app.businessName}</td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-1 rounded text-xs font-medium ${statusColor[app.status]?.className || "bg-gray-100 text-gray-700"}`}>
+                      <p className="text-gray-900 font-medium">{app.user?.name || "Unknown user"}</p>
+                      <p className="text-xs text-gray-500">{app.user?.email || ""}</p>
+                    </td>
+                    <td className="px-4 py-3 text-gray-700">
+                      <p className="font-medium">{app.businessName}</p>
+                      <p className="text-xs text-gray-500">{app.businessDescription}</p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-1 rounded text-xs font-medium ${statusColor[app.status] || "bg-gray-100 text-gray-700"}`}>
                         {app.status}
                       </span>
                     </td>
@@ -77,7 +87,7 @@ export default function AdminSellers() {
                   </tr>
                 ))}
                 {(apps || []).length === 0 && (
-                  <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-500">No seller applications.</td></tr>
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">No seller applications.</td></tr>
                 )}
               </tbody>
             </table>

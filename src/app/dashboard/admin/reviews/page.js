@@ -3,19 +3,19 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import Link from "next/link";
-import { Star, Shield, Trash2, Edit2 } from "lucide-react";
+import { Star, Trash2 } from "lucide-react";
 
 export default function AdminReviews() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiFetch("/api/reviews/seller/none").then(() => {}).catch(() => {});
-    // Fetch all reviews through orders
-    apiFetch("/api/admin/orders").then((d) => {
-      setReviews((d.data.orders || []).filter((o) => o._id));
-      setLoading(false);
-    }).catch(() => setLoading(false));
+    apiFetch("/api/admin/reviews")
+      .then((d) => {
+        setReviews(d.data || []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, []);
 
   const deleteReview = async (id) => {
@@ -42,17 +42,19 @@ export default function AdminReviews() {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Listing</th>
+                  <th className="px-4 py-3 text-left text-gray-500 font-medium">Reviewer</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Rating</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Comment</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {(reviews || []).slice(0, 20).map((r) => (
+                {(reviews || []).slice(0, 100).map((r) => (
                   <tr key={r._id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="px-4 py-3 text-gray-900 font-medium">{r.listingId?.title || r.listingId}</td>
+                    <td className="px-4 py-3 text-gray-900 font-medium">{r.listing?.title || r.listingId}</td>
+                    <td className="px-4 py-3 text-gray-700">{r.reviewer?.name || r.reviewerId}</td>
                     <td className="px-4 py-3 text-gray-900 font-medium">
-                      {[1,2,3,4,5].map((s) => (
+                      {[1, 2, 3, 4, 5].map((s) => (
                         <span key={s} className={`text-xs ${s <= (r.rating || 0) ? "text-yellow-400" : "text-gray-300"}`}>★</span>
                       ))}
                     </td>
@@ -63,7 +65,7 @@ export default function AdminReviews() {
                   </tr>
                 ))}
                 {(reviews || []).length === 0 && (
-                  <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-500">No reviews found.</td></tr>
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">No reviews found.</td></tr>
                 )}
               </tbody>
             </table>

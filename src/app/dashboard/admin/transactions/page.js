@@ -3,17 +3,19 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import Link from "next/link";
-import { DollarSign, ShoppingCart, Shield, CreditCard } from "lucide-react";
+import { CreditCard } from "lucide-react";
 
 export default function AdminTransactions() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiFetch("/api/orders/").then((d) => {
-      setPayments(d.data.orders || []);
-      setLoading(false);
-    }).catch(() => setLoading(false));
+    apiFetch("/api/admin/transactions")
+      .then((d) => {
+        setPayments(d.data || []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, []);
 
   if (loading) return (
@@ -33,6 +35,7 @@ export default function AdminTransactions() {
             <table className="w-full text-sm">
               <thead className="bg-gray-50">
                 <tr>
+                  <th className="px-4 py-3 text-left text-gray-500 font-medium">Transaction</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Order</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Buyer</th>
                   <th className="px-4 py-3 text-left text-gray-500 font-medium">Seller</th>
@@ -42,20 +45,23 @@ export default function AdminTransactions() {
                 </tr>
               </thead>
               <tbody>
-                {(payments || []).filter((p) => p.paymentStatus === "paid").map((p) => (
+                {(payments || []).map((p) => (
                   <tr key={p._id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="px-4 py-3 text-gray-900 font-medium">#{p._id?.toString().slice(-6)}</td>
-                    <td className="px-4 py-3 text-gray-700">{p.buyerId?.name || p.buyerId}</td>
-                    <td className="px-4 py-3 text-gray-700">{p.sellerId?.name || p.sellerId}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-gray-700">{p.transactionId}</td>
+                    <td className="px-4 py-3 text-gray-900 font-medium">#{p.order?._id?.toString().slice(-6) || p.orderId?.slice(-6)}</td>
+                    <td className="px-4 py-3 text-gray-700">{p.buyer?.name || p.buyer?._id || "Unknown"}</td>
+                    <td className="px-4 py-3 text-gray-700">{p.seller?.name || p.seller?._id || "Unknown"}</td>
                     <td className="px-4 py-3 text-gray-900 font-medium">${p.amount}</td>
-                    <td className="px-4 py-3 text-gray-700">Stripe</td>
+                    <td className="px-4 py-3 text-gray-700">{p.method === "stripe" ? "Stripe" : p.method}</td>
                     <td className="px-4 py-3">
-                      <span className="px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700">Paid</span>
+                      <span className={`px-2 py-1 rounded text-xs font-medium ${p.status === "paid" ? "bg-green-100 text-green-700" : p.status === "pending" ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>
+                        {p.status}
+                      </span>
                     </td>
                   </tr>
                 ))}
-                {(payments || []).filter((p) => p.paymentStatus === "paid").length === 0 && (
-                  <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-500">No transactions found.</td></tr>
+                {(payments || []).length === 0 && (
+                  <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">No transactions found.</td></tr>
                 )}
               </tbody>
             </table>

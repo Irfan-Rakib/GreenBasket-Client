@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { useState, useEffect } from "react";
-import { ArrowRight, Star, Truck, Shield, Users, DollarSign, Category } from "lucide-react";
+import { ArrowRight, Star, Truck, Shield, Users, DollarSign, Layers } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function Home() {
@@ -84,7 +84,7 @@ export default function Home() {
                   <h3 className="font-bold text-gray-900 mb-1">{item.title}</h3>
                   <p className="text-gray-500 text-sm mb-2">{item.location}</p>
                   <div className="flex items-center gap-2 text-xs text-gray-500 mb-2">
-                    <span>{item.categoryId?.name || item.categoryId || "General"}</span>
+                    <span>{item.category?.name || item.categoryId || "General"}</span>
                     <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded">{item.condition}</span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -110,9 +110,9 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {categories.map((cat) => (
-              <Link key={cat._id || cat.name} href={`/browse?category=${cat.name}`} className="flex flex-col items-center gap-2 p-3 rounded-lg bg-gray-50 hover:bg-green-50 hover:text-green-600 transition-colors text-center">
+              <Link key={cat._id || cat.name} href={`/browse?categoryId=${cat._id}`} className="flex flex-col items-center gap-2 p-3 rounded-lg bg-gray-50 hover:bg-green-50 hover:text-green-600 transition-colors text-center">
                 <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-green-600 group-hover:bg-green-100 transition-colors">
-                  <Category className="w-5 h-5" />
+                  <Layers className="w-5 h-5" />
                 </div>
                 <span className="text-sm font-medium">{cat.name}</span>
               </Link>

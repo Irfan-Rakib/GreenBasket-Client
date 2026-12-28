@@ -12,6 +12,7 @@ export default function Checkout() {
   const router = useRouter();
   const [listingId, setListingId] = useState("");
   const [listing, setListing] = useState(null);
+  const [orderId, setOrderId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -32,25 +33,38 @@ export default function Checkout() {
 
   const handleBuyNow = async (e) => {
     e.preventDefault();
-    const shippingAddress = {
-      name: e.target.elements.name.value,
-      street: e.target.elements.street.value,
-      city: e.target.elements.city.value,
-      zip: e.target.elements.zip.value,
-    };
+    if (listing.status !== "approved") {
+      setError("This listing is no longer available for purchase.");
+      return;
+    }
     setLoading(true);
+    setError("");
     try {
-      const order = await apiFetch("/api/orders/", {
-        method: "POST",
-        body: JSON.stringify({ listingId, shippingAddress }),
-      });
+      let currentOrderId = orderId;
+      if (!currentOrderId) {
+        const order = await apiFetch("/api/orders/", {
+          method: "POST",
+          body: JSON.stringify({
+            listingId,
+            shippingAddress: {
+              name: e.target.elements.name.value,
+              phone: e.target.elements.phone.value,
+              street: e.target.elements.street.value,
+              city: e.target.elements.city.value,
+              zip: e.target.elements.zip.value,
+            },
+          }),
+        });
+        currentOrderId = order.data._id;
+        setOrderId(currentOrderId);
+      }
       const checkout = await apiFetch("/api/payments/checkout", {
         method: "POST",
-        body: JSON.stringify({ orderId: order.data._id }),
+        body: JSON.stringify({ orderId: currentOrderId }),
       });
       window.location.href = checkout.data.url;
     } catch (err) {
-      setError(err.data?.message || "Checkout failed");
+      setError(err.data?.message || "Checkout failed. You can retry payment.");
       setLoading(false);
     }
   };
@@ -114,6 +128,15 @@ export default function Checkout() {
                   />
                 </div>
                 <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Phone</label>
+                  <input
+                    type="tel"
+                    name="phone"
+                    required
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
+                  />
+                </div>
+                <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Street Address</label>
                   <input
                     type="text"
@@ -140,7 +163,7 @@ export default function Checkout() {
                   disabled={loading}
                   className="w-full py-3 rounded-lg font-medium text-white bg-green-600 hover:bg-green-700 disabled:opacity-70 transition-colors flex items-center justify-center gap-2"
                 >
-                  {loading ? "Processing..." : <><CreditCard className="w-4 h-4" /> Proceed to Stripe Payment</>}
+                  {loading ? "Processing..." : <><CreditCard className="w-4 h-4" /> {orderId ? "Retry Payment" : "Proceed to Stripe Payment"}</>}
                 </button>
               </form>
             </div>

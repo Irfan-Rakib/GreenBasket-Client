@@ -12,6 +12,22 @@ export default function BecomeSeller() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [fileName, setFileName] = useState("");
+
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    setFileName("");
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Document must be 2 MB or smaller.");
+      return;
+    }
+    setError("");
+    const reader = new FileReader();
+    reader.onload = () => setForm((prev) => ({ ...prev, nidOrDocument: String(reader.result) }));
+    reader.readAsDataURL(file);
+    setFileName(file.name);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -74,10 +90,12 @@ export default function BecomeSeller() {
             <label className="block text-sm font-medium text-gray-700 mb-2">NID / Document Upload</label>
             <input
               type="file"
+              accept="image/*,.pdf"
               required
-              onChange={(e) => setForm({ ...form, nidOrDocument: e.target.files?.[0]?.name || "" })}
+              onChange={handleFile}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
             />
+            {fileName && <p className="mt-1 text-xs text-gray-500">{fileName}</p>}
           </div>
           <p className="text-sm text-gray-500">Once approved, you&apos;ll be able to create listings and sell on GreenBasket.</p>
           <button
