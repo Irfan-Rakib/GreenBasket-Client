@@ -6,7 +6,7 @@ export default function Chatbot() {
       <div className="mb-5">
         <h1 className="text-2xl font-bold text-[#112118]">GreenBasket Assistant</h1>
         <p className="mt-1 text-sm text-[#52645a]">
-          Ask about GreenBasket, shopping, or available groceries.
+          Ask anything—GreenBasket, groceries, or general questions.
         </p>
       </div>
       <AIAssistantChat />

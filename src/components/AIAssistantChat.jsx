@@ -10,7 +10,7 @@ export default function AIAssistantChat({ compact = false, onClose }) {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      content: "হ্যালো! আমাদের website সম্পর্কে কী জানতে চান?",
+      content: "হ্যালো! যেকোনো বিষয়ে প্রশ্ন করুন—GreenBasket বা অন্য কিছু।",
     },
   ]);
 
@@ -38,23 +38,82 @@ export default function AIAssistantChat({ compact = false, onClose }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: nextMessages }),
       });
-      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
         throw new Error(
           data.message || data.error || "দুঃখিত, request সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।",
         );
       }
 
-      const reply = data.data?.reply || data.reply;
-      if (typeof reply !== "string" || !reply.trim()) {
-        throw new Error("দুঃখিত, assistant কোনো উত্তর দেয়নি। আবার চেষ্টা করুন।");
-      }
+      if (!response.headers.get("content-type")?.includes("text/event-stream")) {
+        const data = await response.json().catch(() => ({}));
+        const reply = data.data?.reply || data.reply;
+        if (typeof reply !== "string" || !reply.trim()) {
+          throw new Error("দুঃখিত, assistant কোনো উত্তর দেয়নি। আবার চেষ্টা করুন।");
+        }
+        setMessages((previous) => [
+          ...previous,
+          { role: "assistant", content: reply },
+        ]);
+      } else {
+        const reader = response.body?.getReader();
+        if (!reader) throw new Error("Assistant response stream is unavailable.");
 
-      setMessages((previous) => [
-        ...previous,
-        { role: "assistant", content: reply },
-      ]);
+        let buffer = "";
+        let reply = "";
+        const decoder = new TextDecoder();
+        setMessages((previous) => [...previous, { role: "assistant", content: "" }]);
+
+        const processFrame = (frame) => {
+          const dataLine = frame
+            .split(/\r?\n/)
+            .find((line) => line.startsWith("data:"));
+          if (!dataLine) return false;
+
+          const event = JSON.parse(dataLine.slice(5).trim());
+          if (event.error) throw new Error(event.error);
+          if (typeof event.text === "string") {
+            reply += event.text;
+            setMessages((previous) => [
+              ...previous.slice(0, -1),
+              { role: "assistant", content: reply },
+            ]);
+          }
+          return event.done === true;
+        };
+
+        let finished = false;
+        while (!finished) {
+          const { value, done } = await reader.read();
+          buffer += decoder.decode(value, { stream: !done });
+          buffer = buffer.replace(/\r\n/g, "\n");
+
+          let separator = buffer.indexOf("\n\n");
+          while (separator !== -1) {
+            const frame = buffer.slice(0, separator);
+            buffer = buffer.slice(separator + 2);
+            if (processFrame(frame)) {
+              finished = true;
+              break;
+            }
+            separator = buffer.indexOf("\n\n");
+          }
+
+          if (done) {
+            if (buffer.trim()) processFrame(buffer);
+            finished = true;
+          }
+        }
+
+        if (!reply.trim()) {
+          const fallback = "দুঃখিত, assistant কোনো উত্তর দেয়নি। আবার চেষ্টা করুন।";
+          setMessages((previous) => [
+            ...previous.slice(0, -1),
+            { role: "assistant", content: fallback },
+          ]);
+        }
+      }
     } catch (err) {
       setError(
         err instanceof Error

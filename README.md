@@ -74,7 +74,7 @@ Open `http://localhost:3000`. The API must also be running at the configured `NE
 - **Customer dashboard:** order history, delivery tracking, wishlist, reviews, and profile settings.
 - **Store manager dashboard:** store-scoped products, image uploads, inventory, customer orders, and profile.
 - **Admin dashboard:** customer and manager accounts, store assignment, products, orders, transactions, and platform analytics.
-- **Grocery assistant:** Gemini-powered meal ideas, weekly lists, unit guidance, and in-stock product alternatives.
+- **AI assistant:** Gemini-powered answers to general questions, GreenBasket help, and live in-stock product recommendations.
 
 ## Application routes
 
@@ -89,7 +89,7 @@ Open `http://localhost:3000`. The API must also be running at the configured `NE
 | `/dashboard/user`                                      | Customer orders, shopping activity, and profile               |
 | `/dashboard/seller`                                    | Assigned-store inventory and order management                 |
 | `/dashboard/admin`                                     | Platform management and analytics                             |
-| `/ai-assistant`                                        | Grocery questions, meal ideas, and catalogue recommendations  |
+| `/ai-assistant`                                        | General questions, GreenBasket help, and catalogue recommendations |
 | `/payment/success`, `/payment/fail`, `/payment/cancel` | Payment return and recovery flows                             |
 
 ## Authentication and integrations
