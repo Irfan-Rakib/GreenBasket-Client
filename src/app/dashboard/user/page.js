@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
-import { ShoppingCart, Star, LayoutGrid, Clock, DollarSign, CheckCircle2, CircleX } from "lucide-react";
+import { formatTaka } from "@/lib/currency";
+import { ShoppingCart, Star, LayoutGrid, Clock, Banknote, CheckCircle2, CircleX } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import UserAvatar from "@/components/UserAvatar";
@@ -28,7 +29,7 @@ export default function UserDashboard() {
     { label: "Pending orders", value: stats.pendingOrders, icon: Clock },
     { label: "Completed orders", value: stats.completedOrders, icon: CheckCircle2 },
     { label: "Cancelled orders", value: stats.cancelledOrders, icon: CircleX },
-    { label: "Total spent", value: `$${Number(stats.totalAmountSpent || 0).toFixed(2)}`, icon: DollarSign },
+    { label: "Total spent", value: formatTaka(stats.totalAmountSpent), icon: Banknote },
     { label: "Wishlist items", value: stats.wishlistCount, icon: Star },
   ];
   const orderStatusStyles = {
@@ -125,7 +126,7 @@ export default function UserDashboard() {
                         <td className="py-3 text-gray-900">#{order._id?.toString().slice(-6)}</td>
                         <td className="py-3 text-gray-700">{order.store?.name || "Local store"}</td>
                         <td className="py-3 text-gray-700">{order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "—"}</td>
-                        <td className="py-3 text-gray-900 font-medium">${order.amount}</td>
+                        <td className="py-3 text-gray-900 font-medium">{formatTaka(order.amount)}</td>
                         <td className="py-3">
                           <span className={`px-2 py-1 rounded text-xs font-medium ${orderStatusStyles[order.status] || "bg-gray-100 text-gray-700"}`}>
                             {order.status}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, PackageCheck, ShoppingBasket } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { formatTaka } from "@/lib/currency";
 
 function OrderPlacedContent() {
   const searchParams = useSearchParams();
@@ -38,7 +39,7 @@ function OrderPlacedContent() {
           <p>Order <strong>#{order._id?.slice(-6)}</strong> is placed. Track its progress from your account.</p>
           <div className="gb-order-placed__receipt">
             <span><PackageCheck size={17} /> {order.items?.length || 1} {order.items?.length === 1 ? "product" : "products"}</span>
-            <strong>${Number(order.amount || 0).toFixed(2)}</strong>
+            <strong>{formatTaka(order.amount)}</strong>
           </div>
         </>
       ) : <p>Loading your order details…</p>}

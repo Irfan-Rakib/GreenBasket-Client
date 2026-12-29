@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
+import { formatTaka } from "@/lib/currency";
 import { ShoppingBag, Plus } from "lucide-react";
 
 export default function ProductCard({ product }) {
@@ -60,10 +61,10 @@ export default function ProductCard({ product }) {
           <h3>{product.title}</h3>
           <p className="gb-product-card__store">{product.store?.name || product.location || "Local store"}</p>
           <div className="gb-product-card__price">
-            <strong>${Number(salePrice).toFixed(2)}</strong>
+            <strong>{formatTaka(salePrice)}</strong>
             <span> / {product.unit || "each"}</span>
             {product.discountPrice && (
-              <del>${Number(product.price).toFixed(2)}</del>
+              <del>{formatTaka(product.price)}</del>
             )}
           </div>
         </div>

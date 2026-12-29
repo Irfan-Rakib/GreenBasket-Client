@@ -67,6 +67,7 @@ Admin পুরো প্ল্যাটফর্ম পরিচালনা �
 Pricing / Plan:
 GreenBasket-এ কোনো নির্দিষ্ট subscription plan নেই।
 প্রতিটি পণ্যের দাম আলাদা এবং পণ্যের listing অনুযায়ী নির্ধারিত হয়।
+সব পণ্যের দাম বাংলাদেশি টাকা (BDT / ৳) এ দেখানো হয়।
 
 - Product Price: প্রতিটি পণ্যের নিজস্ব মূল্য রয়েছে।
 - Discount: কিছু পণ্যে promotional discount থাকতে পারে।

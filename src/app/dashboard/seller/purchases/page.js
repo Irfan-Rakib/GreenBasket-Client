@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
+import { formatTaka } from "@/lib/currency";
 
 export default function SellerPurchases() {
   const [orders, setOrders] = useState([]);
@@ -42,7 +43,7 @@ export default function SellerPurchases() {
                   <tr key={order._id} className="border-b border-gray-100 hover:bg-gray-50">
                     <td className="px-4 py-3 text-gray-900 font-medium">#{order._id?.toString().slice(-6)}</td>
                     <td className="px-4 py-3 text-gray-700">{(order.items || []).map((item) => `${item.title} × ${item.quantity}`).join(", ") || "Order details"}</td>
-                    <td className="px-4 py-3 text-gray-900 font-medium">${order.amount}</td>
+                    <td className="px-4 py-3 text-gray-900 font-medium">{formatTaka(order.amount)}</td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded text-xs font-medium ${order.status === "delivered" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"}`}>
                         {order.status.replace(/_/g, " ")}

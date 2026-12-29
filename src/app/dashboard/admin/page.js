@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
-import { Users, Building2, Package, ShoppingCart, DollarSign, Clock, Truck } from "lucide-react";
+import { formatTaka } from "@/lib/currency";
+import { Users, Building2, Package, ShoppingCart, Banknote, Clock, Truck } from "lucide-react";
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({});
@@ -26,7 +27,7 @@ export default function AdminDashboard() {
     { label: "Total orders", value: stats.totalOrders, icon: ShoppingCart },
     { label: "Pending orders", value: stats.pendingOrders, icon: Clock },
     { label: "Delivered orders", value: stats.deliveredOrders, icon: Truck },
-    { label: "Paid revenue", value: `$${Number(stats.totalRevenue || 0).toFixed(2)}`, icon: DollarSign },
+    { label: "Paid revenue", value: formatTaka(stats.totalRevenue), icon: Banknote },
   ];
 
   return (

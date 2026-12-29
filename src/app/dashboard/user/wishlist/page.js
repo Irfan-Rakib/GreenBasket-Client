@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { Star, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
+import { formatTaka } from "@/lib/currency";
 
 export default function UserWishlist() {
   const [items, setItems] = useState([]);
@@ -53,7 +54,7 @@ export default function UserWishlist() {
                 <div className="p-4">
                   <h3 className="font-bold text-gray-900 mb-1">{item.title}</h3>
                   <p className="text-gray-500 text-sm mb-2">{item.location}</p>
-                  <span className="font-bold text-gray-900">${item.price}</span>
+                  <span className="font-bold text-gray-900">{formatTaka(item.price)}</span>
                 </div>
               </div>
             ))

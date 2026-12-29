@@ -158,9 +158,9 @@ function ShopContent() {
             <span className="gb-field-label">Price range</span>
             <div>
               <label className="sr-only" htmlFor="shop-min-price">Minimum price</label>
-              <input id="shop-min-price" type="number" min="0" step="0.01" value={minPrice} placeholder="Min $" onChange={(event) => updateFilters({ minPrice: event.target.value })} />
+              <input id="shop-min-price" type="number" min="0" step="0.01" value={minPrice} placeholder="Min ৳" onChange={(event) => updateFilters({ minPrice: event.target.value })} />
               <label className="sr-only" htmlFor="shop-max-price">Maximum price</label>
-              <input id="shop-max-price" type="number" min="0" step="0.01" value={maxPrice} placeholder="Max $" onChange={(event) => updateFilters({ maxPrice: event.target.value })} />
+              <input id="shop-max-price" type="number" min="0" step="0.01" value={maxPrice} placeholder="Max ৳" onChange={(event) => updateFilters({ maxPrice: event.target.value })} />
             </div>
           </div>
           <label className="gb-shop__check">

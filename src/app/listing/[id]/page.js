@@ -8,6 +8,7 @@ import { ArrowLeft, MapPin, Minus, Plus, ShoppingBag, Store, Truck } from "lucid
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { apiFetch } from "@/lib/api";
+import { formatTaka } from "@/lib/currency";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -105,9 +106,9 @@ export default function ProductDetail() {
             </p>
             <p className="gb-product-detail__description">{product.description}</p>
             <div className="gb-product-detail__price">
-              <strong>${Number(price).toFixed(2)}</strong>
+              <strong>{formatTaka(price)}</strong>
               <span>per {product.unit || "each"}</span>
-              {product.discountPrice && <del>${Number(product.price).toFixed(2)}</del>}
+              {product.discountPrice && <del>{formatTaka(product.price)}</del>}
             </div>
             <div className="gb-product-detail__facts">
               <span className={inStock ? "gb-stock gb-stock--available" : "gb-stock"}>

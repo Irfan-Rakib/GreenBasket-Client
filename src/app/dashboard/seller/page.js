@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
-import { Building2, Star, DollarSign, Clock, List, CircleAlert, ShoppingCart, Truck } from "lucide-react";
+import { formatTaka } from "@/lib/currency";
+import { Building2, Star, Banknote, Clock, List, CircleAlert, ShoppingCart, Truck } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 export default function SellerDashboard() {
@@ -28,7 +29,7 @@ export default function SellerDashboard() {
     { label: "Total orders", value: stats.totalOrders, icon: ShoppingCart },
     { label: "Pending orders", value: stats.pendingOrders, icon: Clock },
     { label: "Completed orders", value: stats.completedOrders, icon: Truck },
-    { label: "Paid sales", value: `$${Number(stats.totalSales || 0).toFixed(2)}`, icon: DollarSign },
+    { label: "Paid sales", value: formatTaka(stats.totalSales), icon: Banknote },
   ];
 
   if (user?.sellerStatus === "pending") {
@@ -120,7 +121,7 @@ export default function SellerDashboard() {
                       <p className="text-sm text-gray-500">{order.items?.map((item) => item.title).join(", ") || order.listing?.title || "Grocery order"}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-medium text-gray-900">${order.amount}</p>
+                      <p className="font-medium text-gray-900">{formatTaka(order.amount)}</p>
                       <span className={`text-xs font-medium ${order.status === "out_for_delivery" ? "text-green-600" : order.status === "pending" ? "text-yellow-600" : "text-gray-600"}`}>
                       {order.status?.replace(/_/g, " ") || "Status unavailable"}
                       </span>

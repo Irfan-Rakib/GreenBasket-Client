@@ -7,8 +7,9 @@ import { ArrowLeft, CheckCircle2, CreditCard, LockKeyhole, Truck } from "lucide-
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { apiFetch } from "@/lib/api";
+import { formatTaka } from "@/lib/currency";
 
-const money = (value) => `$${Number(value || 0).toFixed(2)}`;
+const money = formatTaka;
 const addressForUser = (user) => {
   const address = user?.address && typeof user.address === "object" ? user.address : {};
   return {

@@ -5,6 +5,7 @@ import { apiFetch } from "@/lib/api";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import Image from "next/image";
+import { formatTaka } from "@/lib/currency";
 
 export default function SellerListings() {
   const [listings, setListings] = useState([]);
@@ -118,7 +119,7 @@ export default function SellerListings() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-gray-900 font-medium">{item.title}<span className="block text-xs font-normal text-gray-500">{item.unit || "each"}</span></td>
-                    <td className="px-4 py-3 text-gray-900 font-medium">${item.discountPrice || item.price}<span className="block text-xs font-normal text-gray-500">{item.discountPrice ? `Regular $${item.price}` : "Per unit"}</span></td>
+                    <td className="px-4 py-3 text-gray-900 font-medium">{formatTaka(item.discountPrice || item.price)}<span className="block text-xs font-normal text-gray-500">{item.discountPrice ? `Regular ${formatTaka(item.price)}` : "Per unit"}</span></td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded text-xs font-medium ${item.stock > 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
                         {item.stock} {item.stock > 0 ? "available" : "out of stock"}

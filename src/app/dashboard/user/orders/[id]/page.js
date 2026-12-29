@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
+import { formatTaka } from "@/lib/currency";
 
 export default function UserOrderDetails() {
   const params = useParams();
@@ -140,7 +141,7 @@ export default function UserOrderDetails() {
               </div>
               <div>
                 <h3 className="font-bold text-gray-900 mb-2">Amount</h3>
-                <p className="text-2xl font-bold text-gray-900">${order.amount}</p>
+                <p className="text-2xl font-bold text-gray-900">{formatTaka(order.amount)}</p>
               </div>
               <div>
                 <h3 className="font-bold text-gray-900 mb-2">Payment Status</h3>

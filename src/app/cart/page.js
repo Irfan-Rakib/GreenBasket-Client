@@ -6,8 +6,9 @@ import Link from "next/link";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
+import { formatTaka } from "@/lib/currency";
 
-const money = (value) => `$${Number(value || 0).toFixed(2)}`;
+const money = formatTaka;
 
 export default function CartPage() {
   const { user, loading: authLoading } = useAuth();
@@ -109,7 +110,7 @@ export default function CartPage() {
               <div><span>Subtotal</span><strong>{money(cart.subtotal)}</strong></div>
               {cart.savings > 0 && <div className="gb-order-summary__savings"><span>Store offers</span><strong>−{money(cart.savings)}</strong></div>}
               <div><span>Delivery</span><strong>{cart.deliveryFee === 0 ? "Free" : money(cart.deliveryFee)}</strong></div>
-              {cart.deliveryFee > 0 && <p className="gb-order-summary__hint">Free delivery on baskets of $50 or more.</p>}
+              {cart.deliveryFee > 0 && <p className="gb-order-summary__hint">Free delivery on baskets of {formatTaka(50)} or more.</p>}
               <div className="gb-order-summary__total"><span>Total</span><strong>{money(cart.total)}</strong></div>
               {user?.role === "user" ? (
                 <>

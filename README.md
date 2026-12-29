@@ -50,6 +50,8 @@ Create `web/.env.local` (Next.js also reads `.env`) with the client settings:
 
 The marketplace API uses an Express-issued JWT for protected requests. The optional Better Auth route is separate from this API-token flow; configure `BETTER_AUTH_*` server-side only if enabling that integration. Stripe Checkout is hosted by Stripe and created by the Express API, so the client does not need a Stripe secret key.
 
+Prices are displayed in Bangladeshi taka (BDT) without conversion of existing product price values. Stripe Checkout requests BDT; payment availability depends on the connected Stripe account's country and supported presentment currencies. Bangladesh is not currently listed among Stripe's supported account countries, so confirm eligibility with Stripe before relying on online payments.
+
 Keep secrets out of `NEXT_PUBLIC_*` variables. `GEMINI_API_KEY` belongs in the Next.js hosting environment because `/api/chat` calls Gemini from the web server. `STRIPE_SECRET_KEY` belongs in the Express API environment. The Gemini key documented in the server README is only needed if using the API's separate `/api/ai/*` endpoints.
 
 Start the frontend in a separate terminal from the API:
@@ -72,7 +74,7 @@ Open `http://localhost:3000`. The API must also be running at the configured `NE
 ## Main experiences
 
 - **Shop:** search and filter groceries by category, price, store, and availability; browse paginated results.
-- **Cart and checkout:** update quantities, provide a delivery address, and choose Stripe or cash on delivery.
+- **Cart and checkout:** review prices in Bangladeshi taka (BDT), provide a delivery address, and choose Stripe or cash on delivery.
 - **Customer dashboard:** order history, delivery tracking, wishlist, reviews, and profile settings.
 - **Store manager dashboard:** store-scoped products, image uploads, inventory, customer orders, and profile.
 - **Admin dashboard:** customer and manager accounts, store assignment, products, orders, transactions, and platform analytics.

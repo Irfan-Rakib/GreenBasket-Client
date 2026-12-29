@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import Link from "next/link";
+import { formatTaka } from "@/lib/currency";
 
 export default function AdminTransactions() {
   const [payments, setPayments] = useState([]);
@@ -85,7 +86,7 @@ export default function AdminTransactions() {
                     <td className="px-4 py-3 text-gray-900 font-medium">#{p.order?._id?.toString().slice(-6) || p.orderId?.slice(-6)}</td>
                     <td className="px-4 py-3 text-gray-700">{p.buyer?.name || p.buyer?._id || "Unknown"}</td>
                     <td className="px-4 py-3 text-gray-700">{p.seller?.name || p.seller?._id || "Unknown"}</td>
-                    <td className="px-4 py-3 text-gray-900 font-medium">${p.amount}</td>
+                    <td className="px-4 py-3 text-gray-900 font-medium">{formatTaka(p.amount)}</td>
                     <td className="px-4 py-3 text-gray-700">{p.method === "stripe" ? "Stripe" : p.method}</td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded text-xs font-medium ${paymentStatus(p) === "paid" ? "bg-green-100 text-green-700" : paymentStatus(p) === "unpaid" ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}>

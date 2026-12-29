@@ -109,10 +109,10 @@ export default function EditProductPage() {
             <label className="grid gap-1.5 text-sm font-semibold text-slate-700">Unit
               <input required value={form.unit} onChange={(event) => setForm({ ...form, unit: event.target.value })} className="rounded-md border border-slate-200 px-3 py-2.5 font-normal" />
             </label>
-            <label className="grid gap-1.5 text-sm font-semibold text-slate-700">Price per unit ($)
+            <label className="grid gap-1.5 text-sm font-semibold text-slate-700">Price per unit (৳)
               <input required type="number" min="0.01" step="0.01" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} className="rounded-md border border-slate-200 px-3 py-2.5 font-normal" />
             </label>
-            <label className="grid gap-1.5 text-sm font-semibold text-slate-700">Sale price <span className="font-normal text-slate-500">(optional)</span>
+            <label className="grid gap-1.5 text-sm font-semibold text-slate-700">Sale price (৳) <span className="font-normal text-slate-500">(optional)</span>
               <input type="number" min="0.01" step="0.01" value={form.discountPrice} onChange={(event) => setForm({ ...form, discountPrice: event.target.value })} className="rounded-md border border-slate-200 px-3 py-2.5 font-normal" />
             </label>
             <label className="grid gap-1.5 text-sm font-semibold text-slate-700">Available stock

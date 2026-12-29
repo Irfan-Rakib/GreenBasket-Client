@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { formatTaka } from "@/lib/currency";
 
 export default function AdminListings() {
   const [listings, setListings] = useState([]);
@@ -78,7 +79,7 @@ export default function AdminListings() {
                     <td className="px-4 py-3 text-gray-900 font-medium">{item.title}<span className="block text-xs font-normal text-gray-500">{item.unit || "each"}</span></td>
                     <td className="px-4 py-3 text-gray-700">{item.store?.name || "Unassigned"}</td>
                     <td className="px-4 py-3 text-gray-700">{item.seller?.name || "Unknown"}</td>
-                    <td className="px-4 py-3 text-gray-900 font-medium">${item.discountPrice || item.price}</td>
+                    <td className="px-4 py-3 text-gray-900 font-medium">{formatTaka(item.discountPrice || item.price)}</td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded text-xs font-medium ${item.stock > 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
                         {item.stock || 0} {item.stock === 1 ? "unit" : "units"}
