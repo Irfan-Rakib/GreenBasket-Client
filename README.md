@@ -42,6 +42,9 @@ Create `web/.env.local` (Next.js also reads `.env`) with the client settings:
 | `NEXT_PUBLIC_API_URL`                                | No             | Express API origin; defaults to `http://localhost:8000`   |
 | `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SERVER_URL` | No             | Legacy API-origin fallbacks; prefer `NEXT_PUBLIC_API_URL` |
 | `NEXT_PUBLIC_APP_URL`                                | No             | Frontend origin; defaults to the current browser origin   |
+| `GEMINI_API_KEY`                                      | AI assistant   | Gemini API key; server-side only                           |
+| `GEMINI_MODEL`                                        | No             | Gemini model; defaults to `gemini-3.8-flash`               |
+| `CHATBOT_REQUIRE_AUTH`                                | No             | Require a signed-in API user when set to `true`             |
 | `GOOGLE_CLIENT_ID`                                   | Google sign-in | OAuth client ID; use the same client ID on the API        |
 | `GOOGLE_CLIENT_SECRET`                               | Google sign-in | OAuth client secret; server-side only                     |
 
@@ -119,7 +122,8 @@ Deploy `web/` as a Next.js application. Configure environment values in the host
 - **“Server couldn't be reached”:** run the API and check `NEXT_PUBLIC_API_URL`.
 - **CORS errors:** set the API's `FRONTEND_URL` to the exact frontend origin.
 - **Google sign-in fails:** check the OAuth client ID/secret and authorized callback URL.
-- **AI assistant reports it is unconfigured:** set `GEMINI_API_KEY` in the server environment.
+- **AI assistant reports it is unconfigured:** set `GEMINI_API_KEY` in the web server environment and restart or redeploy the Next.js app.
+- **AI assistant rejects sign-in:** confirm the Express API is running and `NEXT_PUBLIC_API_URL` points to it; the assistant validates the existing API JWT session.
 - **Image upload is unavailable:** configure `IMGBB_API_KEY` on the server or enter an image URL.
 
 ## Project structure
